@@ -24,16 +24,7 @@ body {
 a { color: inherit; }
 button, input, select { font: inherit; }
 
-.portal-header {
-  display: flex;
-  min-height: 66px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 22px;
-  padding: 0 max(28px, calc((100vw - 1200px) / 2));
-  border-bottom: 1px solid #e8edeb;
-  background: var(--surface);
-}
+.portal-header { position: relative; z-index: 5; }
 
 .portal-brand {
   display: flex;
@@ -46,37 +37,29 @@ button, input, select { font: inherit; }
   text-decoration: none;
 }
 
-.portal-brand img { width: 30px; height: 30px; object-fit: contain; }
+.portal-brand img { width: 36px; height: 36px; object-fit: contain; }
 .portal-brand strong { color: var(--teal-dark); font-size: 10px; letter-spacing: .04em; }
 
-.portal-nav {
-  display: flex;
-  height: 66px;
-  align-items: stretch;
-  justify-content: center;
-  gap: clamp(18px, 3.2vw, 46px);
-}
-
-.portal-nav a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  color: #5e7772;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.portal-nav a:hover, .portal-nav a[aria-current="page"] { color: #273c38; }
-.portal-nav a[aria-current="page"]::after { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--teal); content: ""; }
-
-.portal-user { display: flex; flex: 0 0 190px; align-items: center; justify-content: flex-end; gap: 9px; }
+.portal-user { display: flex; flex: 0 0 auto; align-items: center; gap: 9px; }
 .doctor-avatar, .patient-avatar { display: grid; flex: 0 0 auto; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #e0f3ef; color: #087c71; font-size: 11px; font-weight: 700; }
 .doctor-user-name { max-width: 135px; overflow: hidden; color: #536661; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.logout-button { color: #82918e; font-size: 16px; text-decoration: none; }
-.logout-button:hover { color: var(--teal); }
+.portal-user .logout-button {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.portal-user .logout-button:hover { background: var(--teal-light); color: var(--teal-dark); }
 
 .portal-main { width: min(1050px, calc(100% - 44px)); min-height: calc(100vh - 132px); margin: 0 auto; padding: 30px 0 40px; }
 
@@ -186,11 +169,7 @@ button, input, select { font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 800px) {
-  .portal-header { flex-wrap: wrap; gap: 0; padding: 0 16px; }
-  .portal-brand { flex-basis: auto; min-height: 55px; }
-  .portal-user { flex-basis: auto; }
-  .portal-nav { order: 3; width: 100%; height: 43px; justify-content: space-around; gap: 12px; }
-  .portal-nav a { font-size: 9px; }
+  .portal-brand { flex-basis: auto; }
   .portal-main { width: calc(100% - 28px); padding-top: 20px; }
   .availability-row { grid-template-columns: minmax(105px, 1fr) minmax(115px, 1fr) minmax(115px, 1fr) 60px; gap: 7px; padding: 7px 0; }
   .slot-field, .remove-field { grid-column: 2 / -1; }

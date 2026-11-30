@@ -75,10 +75,15 @@ class HomePageTests(TestCase):
 
         self.assertRedirects(
             response,
-            f'{reverse("appointments:step1")}?doctor={doctor.pk}',
+            reverse("appointments:doctor", args=[doctor.pk]),
+            fetch_redirect_response=False,
         )
-        step_response = self.client.get(response.url)
-        self.assertEqual(
-            step_response.context["form"]["specialization"].value(),
-            "cardiology",
+        start_response = self.client.get(response.url)
+        self.assertRedirects(
+            start_response,
+            reverse("appointments:step1"),
+            fetch_redirect_response=False,
         )
+        step_response = self.client.get(start_response.url)
+        self.assertEqual(step_response.context["selected_doctor"], doctor)
+        self.assertNotIn("form", step_response.context)

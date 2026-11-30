@@ -1,0 +1,126 @@
+{% extends "nurse/base_nurse.html" %}
+
+{% block nurse_hero_title %}APPOINTMENTS{% endblock %}
+{% block nurse_hero_subtitle %}Today's Schedule{% endblock %}
+
+{% block nurse_content %}
+  <nav class="pill-tabs" aria-label="Appointment schedule">
+    <a href="?tab=today" {% if tab == "today" %}class="active" aria-current="page"{% endif %}>Today</a>
+    <a href="?tab=upcoming" {% if tab == "upcoming" %}class="active" aria-current="page"{% endif %}>Upcoming</a>
+    <a href="?tab=completed" {% if tab == "completed" %}class="active" aria-current="page"{% endif %}>Completed</a>
+  </nav>
+
+  <div class="nurse-table-wrap">
+    <table class="nurse-table">
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">Patient</th>
+          <th scope="col">Doctor</th>
+          <th scope="col">Status</th>
+          <th scope="col">View</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appointment in appointments %}
+          <tr>
+            <td>
+              {% if appointment.appointment_time %}
+                {{ appointment.appointment_time|time:"g:i A" }}
+              {% elif appointment.arrival_time %}
+                {{ appointment.arrival_time|time:"g:i A" }}
+              {% else %}
+                <span class="nurse-muted">Time not set</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ appointment.display_name }}</strong>
+              {% if appointment.is_walk_in %}<span class="walk-in-tag">WALK IN</span>{% endif %}
+            </td>
+            <td>
+              {% if appointment.doctor %}
+                Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
+              {% else %}
+                {{ appointment.doctor_name|default:"Not assigned" }}
+              {% endif %}
+            </td>
+            <td>
+              <span class="nurse-badge
+                {% if appointment.status == 'pending' %}badge-pending
+                {% elif appointment.status == 'confirmed' %}badge-confirmed
+                {% elif appointment.status == 'arrived' %}badge-active
+                {% else %}badge-neutral{% endif %}">
+                {{ appointment.get_status_display }}
+              </span>
+            </td>
+            <td>
+              <button class="pill-btn" type="button" data-dialog-open="appointmentDialog{{ appointment.pk }}">
+                View
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="nurse-empty">
+                <i class="bi bi-calendar2-x" aria-hidden="true"></i>
+                <h3>No appointments in this schedule</h3>
+                <p>Appointments for the selected tab will appear here.</p>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% for appointment in appointments %}
+    <dialog class="nurse-dialog" id="appointmentDialog{{ appointment.pk }}">
+      <div class="nurse-dialog-header">
+        <div>
+          <p class="nurse-eyebrow">PATIENT DETAILS</p>
+          <h2>{{ appointment.display_name }}</h2>
+        </div>
+        <button class="icon-button" type="button" data-dialog-close aria-label="Close appointment details">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <dl class="appointment-details-grid">
+        <div><dt>Appointment</dt><dd>{{ appointment.appointment_date|date:"M j, Y" }}{% if appointment.appointment_time %}, {{ appointment.appointment_time|time:"g:i A" }}{% endif %}</dd></div>
+        <div><dt>Doctor</dt><dd>{% if appointment.doctor %}Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}{% else %}{{ appointment.doctor_name|default:"Not assigned" }}{% endif %}</dd></div>
+        <div><dt>Specialty</dt><dd>{{ appointment.specialization }}</dd></div>
+        <div><dt>Status</dt><dd>{{ appointment.get_status_display }}</dd></div>
+        <div><dt>Birthdate</dt><dd>{{ appointment.birthdate|date:"M j, Y" }}</dd></div>
+        <div><dt>Gender</dt><dd>{{ appointment.gender }}</dd></div>
+        <div><dt>Email</dt><dd>{{ appointment.email }}</dd></div>
+        <div><dt>Contact</dt><dd>{{ appointment.contact_number }}</dd></div>
+        <div><dt>Address</dt><dd>{{ appointment.street }}{% if appointment.street %}, {% endif %}{{ appointment.barangay }}, {{ appointment.municipality }}, {{ appointment.province }}, {{ appointment.region }}</dd></div>
+      </dl>
+
+      <section class="latest-vitals" aria-labelledby="latestVitals{{ appointment.pk }}">
+        <h3 id="latestVitals{{ appointment.pk }}">Latest vitals</h3>
+        {% with latest_vital=appointment.latest_vitals|first %}
+          {% if latest_vital %}
+            <dl class="vitals-grid">
+              <div><dt>Temperature</dt><dd>{{ latest_vital.temperature }} °C</dd></div>
+              <div><dt>Blood pressure</dt><dd>{{ latest_vital.blood_pressure }}</dd></div>
+              <div><dt>Pulse</dt><dd>{{ latest_vital.pulse_rate }} bpm</dd></div>
+              <div><dt>Oxygen</dt><dd>{{ latest_vital.oxygen }}%</dd></div>
+              {% if latest_vital.weight %}<div><dt>Weight</dt><dd>{{ latest_vital.weight }} kg</dd></div>{% endif %}
+              {% if latest_vital.height %}<div><dt>Height</dt><dd>{{ latest_vital.height }} cm</dd></div>{% endif %}
+              {% if latest_vital.notes %}<div class="vitals-notes"><dt>Notes</dt><dd>{{ latest_vital.notes }}</dd></div>{% endif %}
+              <div class="vitals-recorded"><dt>Recorded</dt><dd>{{ latest_vital.created_at|date:"M j, Y, g:i A" }}</dd></div>
+            </dl>
+          {% else %}
+            <p class="nurse-muted">No vitals recorded for this appointment yet.</p>
+          {% endif %}
+        {% endwith %}
+      </section>
+
+      <div class="nurse-dialog-actions">
+        <button class="pill-btn" type="button" data-dialog-close>Close</button>
+      </div>
+    </dialog>
+  {% endfor %}
+{% endblock %}

@@ -44,7 +44,7 @@ from public_hospital_scheduling.admin_dashboard import (
     schedule_list,
 )
 from doctors.portal import accept_appointment, doctor_dashboard
-from nurse.views import nurse_dashboard
+from nurse.views import NurseDashboardRedirectView
 
 urlpatterns = [
     path('HospitalSchedulingAdmin/', dashboard, name='admin-dashboard'),
@@ -93,7 +93,8 @@ urlpatterns = [
     path('doctors/', include('doctors.urls')),
     path('files/', include('files.urls')),
     path('home/', include('home.urls')),
-    path('nurse/', nurse_dashboard, name='nurse-dashboard'),
+    path('nurse/', NurseDashboardRedirectView.as_view(), name='nurse-dashboard'),
+    path('nurse/', include('nurse.urls')),
     path('patients/', include('patients.urls')),
     path("", include("page.urls")),
 ]

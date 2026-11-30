@@ -9,6 +9,32 @@ from .models import Appointment
 from .forms import InformationForm
 
 
+class AppointmentDisplayNameTests(TestCase):
+    def test_display_name_uses_linked_users_full_name(self):
+        user = get_user_model().objects.create_user(
+            username="ada",
+            first_name="Ada",
+            last_name="Lovelace",
+        )
+        appointment = Appointment(
+            user=user,
+            first_name="Different",
+            last_name="Name",
+        )
+
+        self.assertEqual(appointment.display_name, "Ada Lovelace")
+
+    def test_display_name_uses_booking_name_without_a_linked_user(self):
+        appointment = Appointment(
+            first_name="Ada",
+            middle_name="Byron",
+            last_name="Lovelace",
+            suffix="Jr.",
+        )
+
+        self.assertEqual(appointment.display_name, "Ada Byron Lovelace Jr.")
+
+
 class AppointmentStepFlowTests(TestCase):
     def test_review_step_without_session_redirects_to_first_missing_step(self):
         user = get_user_model().objects.create_user(username="patient")

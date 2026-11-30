@@ -1,0 +1,26 @@
+{% if vitals %}
+  <div class="nurse-table-wrap">
+    <table class="nurse-table records-partial-table">
+      <thead>
+        <tr><th>Recorded</th><th>Blood pressure</th><th>Heart rate</th><th>Temperature</th><th>Oxygen</th><th>Weight / Height</th></tr>
+      </thead>
+      <tbody>
+        {% for vital in vitals %}
+          <tr>
+            <td>{{ vital.created_at|date:"M j, Y" }}<small>{{ vital.created_at|time:"g:i A" }}</small></td>
+            <td>{{ vital.blood_pressure }} mmHg</td>
+            <td>{{ vital.pulse_rate }} bpm</td>
+            <td>{{ vital.temperature }} °C</td>
+            <td>{{ vital.oxygen }}%</td>
+            <td>{% if vital.weight %}{{ vital.weight }} kg{% else %}—{% endif %}<small>{% if vital.height %}{{ vital.height }} cm{% else %}—{% endif %}</small></td>
+          </tr>
+          {% if vital.notes %}
+            <tr class="record-vital-note"><td colspan="6"><strong>Notes for the doctor:</strong> {{ vital.notes }}</td></tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="records-empty-copy">No vitals have been recorded for this patient yet.</p>
+{% endif %}

@@ -46,6 +46,8 @@ def login_view(request):
                     return redirect(next_url)
                 if user.role == "DOCTOR":
                     return redirect("doctor-dashboard")
+                if user.role == "NURSE":
+                    return redirect("nurse:check_in")
                 return redirect("home:home")
             error = "Incorrect email or password."
     return render(request, "signin/login.html", {"error": error, "next": next_url})

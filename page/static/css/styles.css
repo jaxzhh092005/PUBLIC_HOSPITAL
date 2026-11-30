@@ -98,6 +98,7 @@
 }
 
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 
 
 .search select {
@@ -179,6 +180,22 @@ h1, h2, h3, p { margin: 0; }
   justify-content: space-between;
   padding: 14px 5vw;
 }
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+.topbar-logout { display: flex; align-items: center; margin: 0; }
+.topbar-logout .logout-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.topbar-logout .logout-button:hover { color: var(--teal); }
 .logo { display: flex; align-items: center; gap: 8px; color: var(--teal); text-decoration: none; font-weight: 700; line-height: 1.05; letter-spacing: .5px; }
 .logo-img {
   display: block;
@@ -305,21 +322,73 @@ h1 span { color: var(--teal); }
 .s-yt { background: #e00; }
 .s-in { background: #0a66c2; }
 
+
+.hotlines {
+  margin-top: 28px;
+  padding: 20px 24px;
+  border: 1px solid #bfeae1;
+  border-radius: 14px;
+  background: #f1fbf8;
+}
+.hotlines h3 {
+  margin: 0 0 12px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.5rem;
+  color: #e5484d;
+}
+.hotline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hotline-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: #fff;
+  border-radius: 10px;
+}
+.hl-name {
+  min-width: 0;
+  font-weight: 500;
+}
+.hl-num {
+  font-weight: 700;
+  max-width: 58%;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--link);
+  text-decoration: none;
+}
+.hl-num:hover { text-decoration: underline; }
+
 /* Tablet and phone */
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; }
   .hero-art svg { max-width: 220px; }
   .tiles { grid-template-columns: repeat(3, 1fr); }
   .docs { grid-template-columns: 1fr; }
+  .hotline-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .hospitals { columns: 1; }
   .emergency { grid-template-columns: 1fr; }
   .em-art { display: none; }
+  .hotlines { padding: 16px; }
+  .hotline-list { grid-template-columns: 1fr; }
+  .hotline-list li { align-items: flex-start; }
+  .hl-num { max-width: 52%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .tile { transition: none; }
   .tile:hover { transform: none; }
 }

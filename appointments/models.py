@@ -8,6 +8,8 @@ class Appointment(models.Model):
         PENDING = "pending", "Pending"
         CONFIRMED = "confirmed", "Confirmed"
         CANCELLED = "cancelled", "Cancelled"
+        ARRIVED = "arrived", "Arrived"
+        COMPLETED = "completed", "Completed"
 
     # Who can see this booking (set when the patient is logged in)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
@@ -48,7 +50,10 @@ class Appointment(models.Model):
     # Step 4
     valid_id = models.FileField(upload_to="appointment_ids/")
 
+    reason = models.CharField(max_length=255, blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    arrival_time = models.DateTimeField(null=True, blank=True)
+    is_walk_in = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -60,6 +65,20 @@ class Appointment(models.Model):
             self.Status.CONFIRMED: "Scheduled Check-Up",
             self.Status.CANCELLED: "Cancelled Appointment",
         }.get(self.status, "Appointment Request")
+
+    @property
+    def patient_name(self):
+        return " ".join(
+            part
+            for part in (self.first_name, self.middle_name, self.last_name, self.suffix)
+            if part
+        )
+
+    @property
+    def display_name(self):
+        if self.user_id:
+            return self.user.get_full_name()
+        return self.patient_name
 
     def __str__(self):
         return f"{self.last_name}, {self.first_name} – {self.specialization} on {self.appointment_date}"

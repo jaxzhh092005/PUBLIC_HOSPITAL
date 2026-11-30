@@ -1,0 +1,22 @@
+{% if files %}
+  <div class="records-file-list">
+    {% for file in files %}
+      <a class="records-file-row" href="{{ file.document.url }}" target="_blank" rel="noopener">
+        <span class="records-file-icon" aria-hidden="true"><i class="bi bi-file-earmark-medical"></i></span>
+        <span>
+          <strong>{{ file.get_file_type_display }}</strong>
+          <small>Uploaded {{ file.uploaded_at|date:"M j, Y" }}</small>
+        </span>
+        <span class="records-file-open">Open <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="records-empty-copy">
+    {% if patient %}
+      No files are linked to this patient's account.
+    {% else %}
+      Walk-in patients without a linked Patient account do not have account files.
+    {% endif %}
+  </p>
+{% endif %}

@@ -1,0 +1,210 @@
+{% extends "nurse/base_nurse.html" %}
+
+{% block nurse_hero_title %}CHECK-IN{% endblock %}
+{% block nurse_hero_subtitle %}Mark patients as they arrive{% endblock %}
+
+{% block nurse_content %}
+  <div class="nurse-toolbar checkin-toolbar">
+    <div class="nurse-search-field">
+      <label class="nurse-search-caption" for="appointmentSearch">Find a patient</label>
+      <label class="nurse-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span class="sr">Search appointments by patient or time</span>
+        <input id="appointmentSearch" type="search" placeholder="Name or appointment time" autocomplete="off">
+      </label>
+    </div>
+    <div class="checkin-toolbar-actions">
+      <p class="nurse-result-count"><span id="appointmentCount">{{ appointments|length }}</span> appointments</p>
+      <button class="pill-btn" type="button" data-dialog-open="walkInDialog">
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        Walk in
+      </button>
+    </div>
+  </div>
+
+  <div id="checkinFeedback" class="nurse-feedback" role="status" aria-live="polite"></div>
+
+  <div class="nurse-table-wrap">
+    <table class="nurse-table" id="checkInTable">
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">Patient</th>
+          <th scope="col">Doctor</th>
+          <th scope="col">Status</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appointment in appointments %}
+          <tr class="appointment-row"
+              data-patient="{{ appointment.display_name|lower }}"
+              data-time="{% if appointment.appointment_time %}{{ appointment.appointment_time|time:'g:i A'|lower }}{% elif appointment.arrival_time %}{{ appointment.arrival_time|time:'g:i A'|lower }}{% endif %}"
+              data-vitals-url="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">
+            <td>
+              {% if appointment.appointment_time %}
+                {{ appointment.appointment_time|time:"g:i A" }}
+              {% elif appointment.arrival_time %}
+                {{ appointment.arrival_time|time:"g:i A" }}
+              {% else %}
+                <span class="nurse-muted">Time not set</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ appointment.display_name }}</strong>
+              {% if appointment.is_walk_in %}<span class="walk-in-tag">WALK IN</span>{% endif %}
+            </td>
+            <td>
+              {% if appointment.doctor %}
+                Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
+              {% else %}
+                {{ appointment.doctor_name|default:"Not assigned" }}
+              {% endif %}
+            </td>
+            <td>
+              <span class="nurse-badge appointment-status
+                {% if appointment.status == 'pending' %}badge-pending
+                {% elif appointment.status == 'confirmed' %}badge-confirmed
+                {% elif appointment.status == 'arrived' %}badge-active
+                {% else %}badge-neutral{% endif %}">
+                {{ appointment.get_status_display }}
+              </span>
+            </td>
+            <td class="nurse-action">
+              {% if appointment.status == 'pending' or appointment.status == 'confirmed' %}
+                <form class="check-in-form" method="post"
+                      action="{% url 'nurse:check_in_appointment' appointment.pk %}">
+                  {% csrf_token %}
+                  <button class="pill-btn pill-btn--primary" type="submit">Check in</button>
+                </form>
+              {% elif appointment.status == 'arrived' %}
+                <a class="pill-btn" href="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">Take Vitals</a>
+              {% else %}
+                <span class="nurse-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="nurse-empty">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                <h3>No appointments today</h3>
+                <p>Patients booked at {{ nurse.hospital.name }} will appear here.</p>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p id="noSearchResults" class="nurse-empty nurse-empty--search" hidden>No appointments match that search.</p>
+  </div>
+
+  <dialog class="nurse-dialog" id="walkInDialog" data-open="{% if walk_in_form.errors %}true{% else %}false{% endif %}">
+    <div class="nurse-dialog-header">
+      <div>
+        <p class="nurse-eyebrow">ARRIVAL</p>
+        <h2>Register a walk-in</h2>
+      </div>
+      <button class="icon-button" type="button" data-dialog-close aria-label="Close walk-in form">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p class="nurse-dialog-intro">Enter the patient's details and choose a doctor at {{ nurse.hospital.name }}.</p>
+
+    <form class="walk-in-form" method="post" enctype="multipart/form-data" action="{% url 'nurse:walk_in_create' %}">
+      {% csrf_token %}
+      {% if walk_in_form.non_field_errors %}
+        <div class="form-errors" role="alert">{{ walk_in_form.non_field_errors }}</div>
+      {% endif %}
+
+      {% for field in walk_in_form %}
+        <div class="nurse-field{% if field.errors %} has-error{% endif %}">
+          {{ field.label_tag }}
+          {{ field }}
+          {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+
+      <div class="nurse-dialog-actions">
+        <button class="pill-btn" type="button" data-dialog-close>Cancel</button>
+        <button class="pill-btn pill-btn--primary" type="submit">Check in walk-in</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const search = document.getElementById("appointmentSearch");
+      const rows = Array.from(document.querySelectorAll(".appointment-row"));
+      const count = document.getElementById("appointmentCount");
+      const noResults = document.getElementById("noSearchResults");
+
+      if (search) {
+        search.addEventListener("input", () => {
+          const query = search.value.trim().toLocaleLowerCase();
+          let visibleCount = 0;
+          rows.forEach((row) => {
+            const matches = `${row.dataset.patient} ${row.dataset.time}`.includes(query);
+            row.hidden = !matches;
+            if (matches) visibleCount += 1;
+          });
+          if (count) count.textContent = String(visibleCount);
+          if (noResults) noResults.hidden = visibleCount > 0 || rows.length === 0;
+        });
+      }
+
+      document.querySelectorAll(".check-in-form").forEach((form) => {
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const button = form.querySelector("button");
+          const row = form.closest(".appointment-row");
+          const feedback = document.getElementById("checkinFeedback");
+          button.disabled = true;
+
+          try {
+            const csrfToken = form.querySelector("[name=csrfmiddlewaretoken]").value;
+            const response = await fetch(form.action, {
+              method: "POST",
+              body: new FormData(form),
+              headers: {
+                "X-CSRFToken": csrfToken,
+                "X-Requested-With": "XMLHttpRequest",
+              },
+            });
+            let result;
+            try {
+              result = await response.json();
+            } catch {
+              throw new Error("The server returned an invalid check-in response.");
+            }
+            if (!response.ok) throw new Error(result.error || "Unable to check in this appointment.");
+
+            const badge = row.querySelector(".appointment-status");
+            badge.textContent = result.status_display;
+            badge.classList.remove("badge-pending", "badge-confirmed", "badge-neutral");
+            badge.classList.add("badge-active");
+
+            const action = row.querySelector(".nurse-action");
+            const vitalsLink = document.createElement("a");
+            vitalsLink.className = "pill-btn";
+            vitalsLink.href = row.dataset.vitalsUrl;
+            vitalsLink.textContent = "Take Vitals";
+            action.replaceChildren(vitalsLink);
+
+            feedback.textContent = result.message;
+            feedback.classList.remove("nurse-feedback--error");
+            feedback.classList.add("nurse-feedback--visible");
+          } catch (error) {
+            feedback.textContent = error.message;
+            feedback.classList.add("nurse-feedback--visible", "nurse-feedback--error");
+            button.disabled = false;
+          }
+        });
+      });
+    });
+  </script>
+{% endblock %}
