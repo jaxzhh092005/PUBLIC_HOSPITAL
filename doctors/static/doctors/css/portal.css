@@ -164,6 +164,7 @@ button, input, select { font: inherit; }
 .availability-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(135px, .75fr) minmax(135px, .75fr) minmax(115px, .65fr) 70px; align-items: center; gap: 12px; min-height: 49px; border-top: 1px solid #edf1ef; }
 .availability-day select, .time-field input { width: 100%; height: 29px; padding: 0 8px; border: 1px solid #e2eae7; border-radius: 6px; background: #fff; color: #667772; font-size: 9px; }
 .time-field { display: grid; grid-template-columns: 35px minmax(0, 1fr); align-items: center; gap: 6px; color: #8d9995; font-size: 9px; }
+.slot-field { grid-template-columns: 1fr; gap: 4px; }
 .time-field input[type=number] { width: 72px; }
 .remove-field { display: flex; align-items: center; gap: 4px; color: #9c716e; font-size: 8px; white-space: nowrap; }
 .availability-deleted { opacity: .48; }

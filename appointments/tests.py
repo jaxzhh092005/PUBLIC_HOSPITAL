@@ -1,7 +1,11 @@
+from datetime import date
+
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
+from .models import Appointment
 from .forms import InformationForm
 
 
@@ -75,3 +79,111 @@ class AppointmentStepFlowTests(TestCase):
         })
 
         self.assertTrue(form.is_valid(), form.errors)
+
+
+class AppointmentAdminWorkspaceTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="workspace-admin",
+            email="admin@example.com",
+            password="secret123",
+        )
+        self.client.force_login(self.admin)
+
+    def create_appointment(self, *, first_name, status):
+        return Appointment.objects.create(
+            specialization="Cardiology",
+            appointment_date=date(2026, 12, 4),
+            last_name="Patient",
+            first_name=first_name,
+            birthdate=date(1990, 5, 12),
+            gender="Female",
+            email=f"{first_name.lower()}@example.com",
+            contact_number="09123456789",
+            region="NCR",
+            province="Metro Manila",
+            municipality="Manila",
+            barangay="Barangay One",
+            street="1 Main Street",
+            status=status,
+        )
+
+    def test_appointment_list_is_in_custom_workspace_and_filters_results(self):
+        match = self.create_appointment(first_name="Alice", status=Appointment.Status.PENDING)
+        self.create_appointment(first_name="Morgan", status=Appointment.Status.CONFIRMED)
+
+        response = self.client.get(reverse("admin-appointments"), {
+            "q": "Alice",
+            "status": Appointment.Status.PENDING,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "hospital_admin/appointments.html")
+        self.assertContains(response, "Alice")
+        self.assertNotContains(response, "Morgan")
+        self.assertContains(
+            response,
+            reverse("admin-appointment-detail", args=[match.pk]),
+        )
+        self.assertNotContains(
+            response,
+            reverse("admin:appointments_appointment_changelist"),
+        )
+
+    def test_appointment_detail_updates_status_and_assignment(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+
+        response = self.client.post(
+            reverse("admin-appointment-detail", args=[appointment.pk]),
+            {
+                "status": Appointment.Status.CONFIRMED,
+                "appointment_time": "10:30",
+                "doctor_name": "Dr. Lee",
+                "hospital_name": "Central Hospital",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("admin-appointment-detail", args=[appointment.pk]),
+        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertEqual(appointment.appointment_time.strftime("%H:%M"), "10:30")
+        self.assertEqual(appointment.doctor_name, "Dr. Lee")
+        self.assertEqual(appointment.hospital_name, "Central Hospital")
+
+    def test_view_only_staff_cannot_update_appointment(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+        view_permission = Permission.objects.get(
+            content_type__app_label="appointments",
+            codename="view_appointment",
+        )
+        staff_user = get_user_model().objects.create_user(
+            username="appointment-reader",
+            password="secret123",
+            is_staff=True,
+            role="ADMIN",
+        )
+        staff_user.user_permissions.add(view_permission)
+        self.client.force_login(staff_user)
+
+        response = self.client.post(
+            reverse("admin-appointment-detail", args=[appointment.pk]),
+            {
+                "status": Appointment.Status.CONFIRMED,
+                "appointment_time": "",
+                "doctor_name": "",
+                "hospital_name": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.PENDING)

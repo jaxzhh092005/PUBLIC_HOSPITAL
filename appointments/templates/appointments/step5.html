@@ -9,6 +9,7 @@
   <h3 id="rv-appt">Appointment Details</h3>
   <dl>
     <div><dt>Specialization:</dt><dd>{{ review.specialization }}</dd></div>
+    {% if review.doctor %}<div><dt>Doctor:</dt><dd>{{ review.doctor }}</dd></div>{% endif %}
     <div><dt>Date:</dt><dd>{{ review.date|date:"F j, Y" }}</dd></div>
     <div><dt>Time:</dt><dd class="muted">To be confirmed by the hospital</dd></div>
   </dl>

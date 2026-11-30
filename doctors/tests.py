@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -70,6 +70,126 @@ class DoctorListTests(TestCase):
         self.assertContains(response, "Central Hospital")
         self.assertContains(response, "Monday")
         self.assertContains(response, "9:00 AM")
+
+    def test_book_appointment_starts_selected_doctor_schedule_flow(self):
+        user = get_user_model().objects.create_user(
+            username="morgan",
+            first_name="Morgan",
+            last_name="Lee",
+        )
+        hospital = Hospital.objects.create(
+            name="Central Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        doctor = Doctor.objects.create(
+            user=user,
+            hospital=hospital,
+            specialization="Cardiology",
+            license_number="LIC-001",
+        )
+        Availability.objects.create(
+            doctor=doctor,
+            day="THURSDAY",
+            start_time=time(9, 0),
+            end_time=time(12, 0),
+            slots=1,
+        )
+        self.client.force_login(
+            get_user_model().objects.create_user(username="patient")
+        )
+
+        list_response = self.client.get(reverse("doctors:list"))
+        self.assertContains(
+            list_response,
+            reverse("appointments:doctor", args=[doctor.pk]),
+        )
+
+        response = self.client.get(reverse("appointments:doctor", args=[doctor.pk]))
+        self.assertRedirects(response, reverse("appointments:step1"))
+
+        response = self.client.get(reverse("appointments:step1"))
+        self.assertContains(response, "Dr. Morgan Lee")
+        self.assertContains(response, "Cardiology")
+        self.assertNotContains(response, 'name="specialization"')
+
+        response = self.client.post(reverse("appointments:step1"))
+        self.assertRedirects(response, reverse("appointments:step2"))
+
+        response = self.client.get(reverse("appointments:step2"))
+        self.assertContains(response, "Weekly Availability")
+        self.assertContains(response, "Thursday: 9:00 AM–12:00 PM")
+        self.assertContains(response, "Availability")
+        self.assertContains(response, "appointments/js/slot-availability.js")
+
+        thursday = next(
+            timezone.localdate() + timedelta(days=offset)
+            for offset in range(1, 8)
+            if (timezone.localdate() + timedelta(days=offset)).strftime("%A") == "Thursday"
+        )
+        unavailable_date = next(
+            timezone.localdate() + timedelta(days=offset)
+            for offset in range(1, 8)
+            if (timezone.localdate() + timedelta(days=offset)).strftime("%A") != "Thursday"
+        )
+        slots_url = reverse("appointments:doctor_slots", args=[doctor.pk])
+        slots_response = self.client.get(slots_url, {"date": thursday.isoformat()})
+        self.assertEqual(slots_response.json()["remaining_slots"], 1)
+
+        response = self.client.post(
+            reverse("appointments:step2"),
+            {"date": unavailable_date.isoformat()},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Please choose a day when this doctor is available.")
+
+        response = self.client.post(
+            reverse("appointments:step2"),
+            {"date": thursday.isoformat()},
+        )
+        self.assertRedirects(response, reverse("appointments:step3"))
+
+        session = self.client.session
+        session["appointment_date"] = thursday.isoformat()
+        session["patient_info"] = {
+            "first_name": "Taylor",
+            "last_name": "Patient",
+            "birthdate": "1990-01-01",
+            "gender": "Other",
+            "email": "taylor@example.com",
+            "contact_number": "09123456789",
+            "region": "NCR",
+            "province": "Metro Manila",
+            "municipality": "Manila",
+            "barangay": "Barangay One",
+            "street": "1 Main Street",
+        }
+        session["valid_id"] = {
+            "path": "appointment_ids/test.png",
+            "name": "test.png",
+        }
+        session.save()
+
+        response = self.client.post(reverse("appointments:step5"))
+        self.assertRedirects(response, reverse("home:home"))
+        appointment = Appointment.objects.get(first_name="Taylor")
+        self.assertEqual(appointment.doctor, doctor)
+        self.assertEqual(appointment.doctor_name, "Dr. Morgan Lee")
+        self.assertEqual(appointment.hospital_name, "Central Hospital")
+        slots_response = self.client.get(slots_url, {"date": thursday.isoformat()})
+        self.assertEqual(slots_response.json()["remaining_slots"], 0)
+
+        self.client.get(reverse("appointments:doctor", args=[doctor.pk]))
+        self.client.post(reverse("appointments:step1"))
+        full_date_response = self.client.post(
+            reverse("appointments:step2"),
+            {"date": thursday.isoformat()},
+        )
+        self.assertEqual(full_date_response.status_code, 200)
+        self.assertContains(
+            full_date_response,
+            "This doctor has no appointment slots left on the selected date.",
+        )
 
     def test_doctor_list_searches_by_specialization(self):
         hospital = Hospital.objects.create(
@@ -157,7 +277,7 @@ class DoctorListTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["page_obj"].number, 1)
-        self.assertEqual(len(response.context["doctors"]), 6)
+        self.assertEqual(len(response.context["doctors"]), 4)
         self.assertContains(
             response,
             'href="?specialty=General+Medicine&amp;page=2"',
@@ -169,7 +289,7 @@ class DoctorListTests(TestCase):
         )
 
         self.assertEqual(response.context["page_obj"].number, 2)
-        self.assertEqual(len(response.context["doctors"]), 1)
+        self.assertEqual(len(response.context["doctors"]), 3)
         self.assertContains(
             response,
             'href="?specialty=General+Medicine&amp;page=1"',
@@ -299,7 +419,7 @@ class DoctorPortalTests(TestCase):
                 "availability-0-day": "MONDAY",
                 "availability-0-start_time": "09:00",
                 "availability-0-end_time": "17:00",
-                "availability-0-slot_duration": "30",
+                "availability-0-slots": "30",
             },
         )
 
@@ -311,3 +431,127 @@ class DoctorPortalTests(TestCase):
         self.assertEqual(availability.day, "MONDAY")
         self.assertEqual(availability.start_time, time(9, 0))
         self.assertEqual(availability.end_time, time(17, 0))
+        self.assertEqual(availability.slots, 30)
+        availability_response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "availability"},
+        )
+        self.assertContains(availability_response, "Slots (patients)")
+
+
+class ScheduleAdminWorkspaceTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="schedule-admin",
+            email="admin@example.com",
+            password="secret123",
+        )
+        self.client.force_login(admin_user)
+        self.hospital = Hospital.objects.create(
+            name="Central Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        self.doctor_user = get_user_model().objects.create_user(
+            username="morgan.lee",
+            first_name="Morgan",
+            last_name="Lee",
+        )
+        self.doctor = Doctor.objects.create(
+            user=self.doctor_user,
+            hospital=self.hospital,
+            specialization="Cardiology",
+            license_number="LIC-001",
+        )
+
+    def test_schedule_list_filters_in_custom_workspace(self):
+        Availability.objects.create(
+            doctor=self.doctor,
+            day="MONDAY",
+            start_time=time(9, 0),
+            end_time=time(12, 0),
+        )
+        Availability.objects.create(
+            doctor=self.doctor,
+            day="TUESDAY",
+            start_time=time(13, 0),
+            end_time=time(17, 0),
+        )
+
+        response = self.client.get(
+            reverse("admin-schedules"),
+            {"q": "Morgan", "day": "MONDAY"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "hospital_admin/schedules.html")
+        self.assertContains(response, "Monday")
+        self.assertEqual(response.context["page_obj"].paginator.count, 1)
+        self.assertEqual(response.context["page_obj"].object_list[0].day, "MONDAY")
+        self.assertContains(response, "30 patients")
+        self.assertNotContains(response, "30 min")
+        self.assertNotContains(
+            response,
+            reverse("admin:doctors_availability_changelist"),
+        )
+
+    def test_schedule_can_be_added_edited_and_deleted(self):
+        response = self.client.post(reverse("admin-schedule-add"), {
+            "doctor": self.doctor.pk,
+            "day": "MONDAY",
+            "start_time": "09:00",
+            "end_time": "17:00",
+            "slots": "30",
+        })
+
+        self.assertRedirects(response, reverse("admin-schedules"))
+        schedule = Availability.objects.get(doctor=self.doctor)
+        response = self.client.post(
+            reverse("admin-schedule-edit", args=[schedule.pk]),
+            {
+                "doctor": self.doctor.pk,
+                "day": "TUESDAY",
+                "start_time": "10:00",
+                "end_time": "16:00",
+                "slots": "20",
+            },
+        )
+
+        self.assertRedirects(response, reverse("admin-schedules"))
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.day, "TUESDAY")
+        self.assertEqual(schedule.start_time, time(10, 0))
+        self.assertEqual(schedule.end_time, time(16, 0))
+        self.assertEqual(schedule.slots, 20)
+
+        response = self.client.post(
+            reverse("admin-schedule-delete", args=[schedule.pk]),
+        )
+
+        self.assertRedirects(response, reverse("admin-schedules"))
+        self.assertFalse(Availability.objects.filter(pk=schedule.pk).exists())
+
+    def test_schedule_form_rejects_end_time_before_start_time(self):
+        response = self.client.post(reverse("admin-schedule-add"), {
+            "doctor": self.doctor.pk,
+            "day": "MONDAY",
+            "start_time": "17:00",
+            "end_time": "09:00",
+            "slots": "30",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "End time must be later than start time.")
+        self.assertFalse(Availability.objects.exists())
+
+    def test_schedule_form_rejects_zero_patient_slots(self):
+        response = self.client.post(reverse("admin-schedule-add"), {
+            "doctor": self.doctor.pk,
+            "day": "MONDAY",
+            "start_time": "09:00",
+            "end_time": "17:00",
+            "slots": "0",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Availability.objects.exists())

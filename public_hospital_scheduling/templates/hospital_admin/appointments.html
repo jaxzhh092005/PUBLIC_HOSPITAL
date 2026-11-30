@@ -1,0 +1,71 @@
+{% extends "hospital_admin/base.html" %}
+
+{% block title %}Appointments{% endblock %}
+
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <p class="eyebrow">CARE COORDINATION</p>
+    <h1>Appointments</h1>
+    <p class="page-subtitle">Review appointment requests, patient details, and scheduling status.</p>
+  </div>
+</section>
+
+<section class="panel directory-panel">
+  <div class="directory-toolbar">
+    <div>
+      <h2>Appointment requests</h2>
+      <p>{{ page_obj.paginator.count }} request{{ page_obj.paginator.count|pluralize }}</p>
+    </div>
+  </div>
+
+  <form class="appointment-filters" method="get">
+    {% for field in filter_form %}
+      <div class="appointment-filter-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="appointment-filter-actions">
+      <button class="button button-primary" type="submit">Filter appointments</button>
+      <a class="button button-secondary" href="{% url 'admin-appointments' %}">Clear filters</a>
+    </div>
+  </form>
+
+  {% if page_obj.object_list %}
+    <div class="table-wrap">
+      <table class="data-table appointment-table">
+        <thead>
+          <tr><th>Patient</th><th>Specialty</th><th>Appointment date</th><th>Status</th><th>Created</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for appointment in page_obj %}
+            <tr>
+              <td><strong>{{ appointment.last_name }}, {{ appointment.first_name }}</strong><small>{{ appointment.email }}</small></td>
+              <td>{{ appointment.specialization }}</td>
+              <td>{{ appointment.appointment_date|date:"M j, Y" }}{% if appointment.appointment_time %}<small>{{ appointment.appointment_time|time:"g:i A" }}</small>{% endif %}</td>
+              <td><span class="status status-{{ appointment.status|lower }}">{{ appointment.get_status_display }}</span></td>
+              <td>{{ appointment.created_at|date:"M j, Y, g:i A" }}</td>
+              <td><a class="text-link" href="{% url 'admin-appointment-detail' appointment.pk %}">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pagination" aria-label="Appointment pages">
+        {% if page_obj.has_previous %}<a href="?q={{ filter_form.q.value|urlencode }}&status={{ filter_form.status.value|urlencode }}&specialization={{ filter_form.specialization.value|urlencode }}&start_date={{ filter_form.start_date.value|urlencode }}&end_date={{ filter_form.end_date.value|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?q={{ filter_form.q.value|urlencode }}&status={{ filter_form.status.value|urlencode }}&specialization={{ filter_form.specialization.value|urlencode }}&start_date={{ filter_form.start_date.value|urlencode }}&end_date={{ filter_form.end_date.value|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-directory">
+      <span class="empty-directory-icon" aria-hidden="true">&#9638;</span>
+      <h3>No appointments found</h3>
+      <p>Try changing or clearing the search filters.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from doctors.models import Doctor
 
 
 class Appointment(models.Model):
@@ -12,7 +13,14 @@ class Appointment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                              on_delete=models.SET_NULL, related_name="appointments")
 
-    # Assigned by hospital staff after the request is reviewed
+    doctor = models.ForeignKey(
+        Doctor,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="appointments",
+    )
+    # Display values retained for historical assignments.
     doctor_name = models.CharField(max_length=120, blank=True)
     doctor_photo = models.ImageField(upload_to="doctor_photos/", blank=True)
     hospital_name = models.CharField(max_length=150, blank=True)

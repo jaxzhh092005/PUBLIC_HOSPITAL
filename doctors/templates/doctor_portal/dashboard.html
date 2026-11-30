@@ -161,14 +161,14 @@
       <form class="content-card availability-card" method="post">
         {% csrf_token %}
         {{ availability_formset.management_form }}
-        <div class="availability-intro"><div><h2>Weekly schedule</h2><p>Set one or more appointment windows. Remove rows for hours you no longer offer.</p></div></div>
+        <div class="availability-intro"><div><h2>Weekly schedule</h2><p>Set appointment windows and the patient capacity for each. Remove rows for hours you no longer offer.</p></div></div>
         {% for form in availability_formset %}
           {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
           <div class="availability-row{% if form.DELETE.value %} availability-deleted{% endif %}">
             <div class="availability-day">{{ form.day }}{% for error in form.day.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
             <label class="time-field"><span>From</span>{{ form.start_time }}{% for error in form.start_time.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
             <label class="time-field"><span>To</span>{{ form.end_time }}{% for error in form.end_time.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
-            <label class="time-field slot-field"><span>Slot (min)</span>{{ form.slot_duration }}{% for error in form.slot_duration.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+            <label class="time-field slot-field"><span>Slots (patients)</span>{{ form.slots }}{% for error in form.slots.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
             {% if form.instance.pk %}<label class="remove-field">{{ form.DELETE }} Remove{% for error in form.DELETE.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endif %}
           </div>
         {% empty %}

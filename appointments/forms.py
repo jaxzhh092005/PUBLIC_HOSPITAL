@@ -35,8 +35,11 @@ class DateForm(forms.Form):
         widget=forms.DateInput(attrs={"class": "field-select field-date", "type": "date"}),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, allowed_weekdays=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.allowed_weekdays = (
+            set(allowed_weekdays) if allowed_weekdays is not None else None
+        )
         # Browsers block past dates in the picker; clean_date enforces it server-side.
         self.fields["date"].widget.attrs["min"] = timezone.localdate().isoformat()
 
@@ -44,6 +47,14 @@ class DateForm(forms.Form):
         value = self.cleaned_data["date"]
         if value < timezone.localdate():
             raise forms.ValidationError("Please choose today or a future date.")
+        if self.allowed_weekdays is not None and value.strftime("%A").upper() not in self.allowed_weekdays:
+            if not self.allowed_weekdays:
+                raise forms.ValidationError(
+                    "This doctor has not posted any available appointment days."
+                )
+            raise forms.ValidationError(
+                "Please choose a day when this doctor is available."
+            )
         return value
 
 

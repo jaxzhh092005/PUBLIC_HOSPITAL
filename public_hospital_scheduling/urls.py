@@ -18,14 +18,66 @@ from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import include, path
-from public_hospital_scheduling.admin_dashboard import dashboard, doctor_create, doctor_list
+from public_hospital_scheduling.admin_dashboard import (
+    account_create,
+    account_edit,
+    account_list,
+    advanced_admin,
+    appointment_detail,
+    appointment_list,
+    dashboard,
+    doctor_create,
+    doctor_list,
+    hospital_create,
+    hospital_edit,
+    hospital_list,
+    medical_file_create,
+    medical_file_download,
+    medical_file_edit,
+    medical_file_list,
+    patient_create,
+    patient_edit,
+    patient_list,
+    schedule_create,
+    schedule_delete,
+    schedule_edit,
+    schedule_list,
+)
 from doctors.portal import accept_appointment, doctor_dashboard
 from nurse.views import nurse_dashboard
 
 urlpatterns = [
     path('HospitalSchedulingAdmin/', dashboard, name='admin-dashboard'),
+    path('HospitalSchedulingAdmin/advanced/', advanced_admin, name='admin-advanced'),
+    path('HospitalSchedulingAdmin/appointments/', appointment_list, name='admin-appointments'),
+    path(
+        'HospitalSchedulingAdmin/appointments/<int:appointment_id>/',
+        appointment_detail,
+        name='admin-appointment-detail',
+    ),
     path('HospitalSchedulingAdmin/doctors/', doctor_list, name='admin-doctors'),
     path('HospitalSchedulingAdmin/doctors/add/', doctor_create, name='admin-doctor-add'),
+    path('HospitalSchedulingAdmin/schedules/', schedule_list, name='admin-schedules'),
+    path('HospitalSchedulingAdmin/schedules/add/', schedule_create, name='admin-schedule-add'),
+    path('HospitalSchedulingAdmin/schedules/<int:schedule_id>/edit/', schedule_edit, name='admin-schedule-edit'),
+    path('HospitalSchedulingAdmin/schedules/<int:schedule_id>/delete/', schedule_delete, name='admin-schedule-delete'),
+    path('HospitalSchedulingAdmin/hospitals/', hospital_list, name='admin-hospitals'),
+    path('HospitalSchedulingAdmin/hospitals/add/', hospital_create, name='admin-hospital-add'),
+    path('HospitalSchedulingAdmin/hospitals/<int:hospital_id>/edit/', hospital_edit, name='admin-hospital-edit'),
+    path('HospitalSchedulingAdmin/users/', account_list, name='admin-users'),
+    path('HospitalSchedulingAdmin/users/add/', account_create, name='admin-user-add'),
+    path('HospitalSchedulingAdmin/users/<int:user_id>/edit/', account_edit, name='admin-user-edit'),
+    path('HospitalSchedulingAdmin/patients/', patient_list, name='admin-patients'),
+    path('HospitalSchedulingAdmin/patients/add/', patient_create, name='admin-patient-add'),
+    path('HospitalSchedulingAdmin/patients/<int:patient_id>/edit/', patient_edit, name='admin-patient-edit'),
+    path('HospitalSchedulingAdmin/files/', medical_file_list, name='admin-files'),
+    path('HospitalSchedulingAdmin/files/add/', medical_file_create, name='admin-file-add'),
+    path('HospitalSchedulingAdmin/files/<int:file_id>/edit/', medical_file_edit, name='admin-file-edit'),
+    path(
+        'HospitalSchedulingAdmin/files/<int:file_id>/download/',
+        medical_file_download,
+        name='admin-file-download',
+    ),
     path('HospitalSchedulingAdmin/doctor/', doctor_dashboard, name='doctor-dashboard'),
     path(
         'HospitalSchedulingAdmin/doctor/queue/<int:appointment_id>/accept/',

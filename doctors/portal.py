@@ -1,4 +1,3 @@
-from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -14,26 +13,8 @@ from django.views.decorators.http import require_POST
 from appointments.models import Appointment
 from files.models import MedicalFile
 
+from .forms import AvailabilityForm
 from .models import Availability, Doctor
-
-
-class AvailabilityForm(forms.ModelForm):
-    class Meta:
-        model = Availability
-        fields = ("day", "start_time", "end_time", "slot_duration")
-        widgets = {
-            "start_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
-            "end_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
-            "slot_duration": forms.NumberInput(attrs={"min": 5, "step": 5}),
-        }
-
-    def clean(self):
-        cleaned_data = super().clean()
-        start_time = cleaned_data.get("start_time")
-        end_time = cleaned_data.get("end_time")
-        if start_time and end_time and end_time <= start_time:
-            self.add_error("end_time", "End time must be later than start time.")
-        return cleaned_data
 
 
 AvailabilityFormSet = modelformset_factory(
@@ -154,9 +135,12 @@ def accept_appointment(request, appointment_id):
             _queue_appointments(doctor).select_for_update(),
             pk=appointment_id,
         )
+        appointment.doctor = doctor
         appointment.doctor_name = f"Dr. {doctor.user.get_full_name() or doctor.user.username}"
         appointment.hospital_name = doctor.hospital.name
         appointment.status = Appointment.Status.CONFIRMED
-        appointment.save(update_fields=("doctor_name", "hospital_name", "status"))
+        appointment.save(
+            update_fields=("doctor", "doctor_name", "hospital_name", "status")
+        )
     messages.success(request, f"Appointment for {appointment.first_name} {appointment.last_name} accepted.")
     return HttpResponseRedirect(f"{reverse('doctor-dashboard')}?section=queue")
