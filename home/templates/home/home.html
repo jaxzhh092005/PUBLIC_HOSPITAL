@@ -13,6 +13,7 @@
   <div class="schedule-body">
     <form method="post" action="{% url 'home:home' %}">
       {% csrf_token %}
+      {% if selected_doctor %}<input type="hidden" name="doctor" value="{{ selected_doctor.pk }}">{% endif %}
       <label class="appt-option">
         <input type="radio" name="appointment_type" value="clinical">
         <span class="appt-title">Clinical Appointment</span>

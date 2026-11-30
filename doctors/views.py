@@ -34,16 +34,20 @@ def doctor_list(request):
             )
         if specialty:
             specialty_filters = [specialty]
-            if specialty.lower() in {"ob-gyn", "ob-gyn ec", "obgyne"}:
+            specialty_key = specialty.casefold()
+            if specialty_key in {"ob-gyn", "ob-gyn ec", "obgyne"}:
                 specialty_filters = ["OB-Gyne", "OB-Gyn"]
-            doctors = doctors.filter(
-                Q(specialization__icontains=specialty_filters[0])
-                if len(specialty_filters) == 1
-                else (
-                    Q(specialization__icontains=specialty_filters[0])
-                    | Q(specialization__icontains=specialty_filters[1])
-                )
-            )
+            elif specialty_key in {
+                "ent",
+                "ear, nose & throat",
+                "nose, ear & throat",
+                "otolaryngology",
+            }:
+                specialty_filters = ["ENT", "Ear, Nose & Throat", "Otolaryngology"]
+            specialty_query = Q()
+            for specialty_filter in specialty_filters:
+                specialty_query |= Q(specialization__icontains=specialty_filter)
+            doctors = doctors.filter(specialty_query)
         searched = bool(q or specialty)
 
     paginator = Paginator(doctors, 4)

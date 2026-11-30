@@ -19,7 +19,6 @@
   {% include "appointments/_field.html" with field=form.province span=3 %}
   {% include "appointments/_field.html" with field=form.municipality span=3 %}
   {% include "appointments/_field.html" with field=form.barangay span=3 %}
-  {% include "appointments/_field.html" with field=form.street span=6 %}
 </div>
 {% endblock %}
 
@@ -32,7 +31,6 @@
     province: "{{ form.province.value|default:''|escapejs }}",
     municipality: "{{ form.municipality.value|default:''|escapejs }}",
     barangay: "{{ form.barangay.value|default:''|escapejs }}",
-    
   };
   const $ = (id) => document.getElementById(id);
   const regionSel = $("{{ form.region.id_for_label }}");
@@ -63,6 +61,7 @@
   async function onRegion() {
     reset(provSel, "— select region —");
     reset(muniSel, "— select municipality —");
+    reset(barangaySel, "— select barangay —");
     const code = regionSel.selectedOptions[0]?.dataset.code;
     if (!code) return;
     try {
@@ -75,21 +74,34 @@
         provSel.innerHTML = '<option value="N/A">Not applicable</option>';
         fill(muniSel, await getJSON(`/regions/${code}/cities-municipalities.json`),
              "— select municipality —", "municipality");
+        if (muniSel.value) await onMunicipality();
       }
     } catch (e) { failed(provSel); }
   }
   async function onProvince() {
     reset(muniSel, "— select municipality —");
+    reset(barangaySel, "— select barangay —");
     const code = provSel.selectedOptions[0]?.dataset.code;
     if (!code) return;
     try {
       fill(muniSel, await getJSON(`/provinces/${code}/cities-municipalities.json`),
            "— select municipality —", "municipality");
+      if (muniSel.value) await onMunicipality();
     } catch (e) { failed(muniSel); }
+  }
+  async function onMunicipality() {
+    reset(barangaySel, "— select barangay —");
+    const code = muniSel.selectedOptions[0]?.dataset.code;
+    if (!code) return;
+    try {
+      fill(barangaySel, await getJSON(`/cities-municipalities/${code}/barangays.json`),
+           "— select barangay —", "barangay");
+    } catch (e) { failed(barangaySel); }
   }
 
   regionSel.addEventListener("change", onRegion);
   provSel.addEventListener("change", onProvince);
+  muniSel.addEventListener("change", onMunicipality);
 
   (async () => {
     try {

@@ -2,6 +2,9 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from doctors.models import Doctor
+from hospitals.models import Hospital
+
 
 class HomePageTests(TestCase):
     def test_home_page_renders(self):
@@ -38,3 +41,44 @@ class HomePageTests(TestCase):
         self.assertContains(step_response, 'name="specialization"')
         self.assertContains(step_response, "appointments/css/appointments.css")
         self.assertContains(step_response, 'aria-label="Booking progress"')
+
+    def test_next_preserves_selected_doctor_for_specialization_step(self):
+        user = get_user_model().objects.create_user(username="doctor")
+        hospital = Hospital.objects.create(
+            name="Central Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        doctor = Doctor.objects.create(
+            user=user,
+            hospital=hospital,
+            specialization="Cardiology",
+            license_number="LIC-CARD",
+        )
+        home_response = self.client.get(
+            reverse("home:home"),
+            {"doctor": doctor.pk},
+        )
+        self.assertEqual(home_response.context["selected_doctor"], doctor)
+        self.assertContains(
+            home_response,
+            f'<input type="hidden" name="doctor" value="{doctor.pk}">',
+        )
+
+        patient = get_user_model().objects.create_user(username="patient")
+        self.client.force_login(patient)
+
+        response = self.client.post(
+            reverse("home:home"),
+            {"appointment_type": "clinical", "doctor": doctor.pk},
+        )
+
+        self.assertRedirects(
+            response,
+            f'{reverse("appointments:step1")}?doctor={doctor.pk}',
+        )
+        step_response = self.client.get(response.url)
+        self.assertEqual(
+            step_response.context["form"]["specialization"].value(),
+            "cardiology",
+        )

@@ -94,7 +94,11 @@ def step1(request):
         )
 
     initial = {"specialization": request.session.get("specialization", "")}
-    form = SpecializationForm(request.POST or None, initial=initial)
+    form = SpecializationForm(
+        request.POST or None,
+        initial=initial,
+        doctor_specialization=doctor.specialization if doctor else None,
+    )
 
     if request.method == "POST" and form.is_valid():
         request.session["specialization"] = form.cleaned_data["specialization"]
@@ -261,7 +265,7 @@ def step5(request):
                 province=info["province"],
                 municipality=info["municipality"],
                 barangay=info["barangay"],
-                street=info["street"],
+                street="",
                 valid_id=id_file["path"],  # already saved in step 4
             )
         # Lets this browser see its own booking even without a login.
@@ -272,7 +276,7 @@ def step5(request):
         return redirect(next_url_name(5))
 
     name_parts = [info["first_name"], info.get("middle_name"), info["last_name"], info.get("suffix")]
-    address_parts = [info["street"], info["barangay"], info["municipality"],
+    address_parts = [info["barangay"], info["municipality"],
                      None if info["province"] == "N/A" else info["province"], info["region"]]
     review = {
         "specialization": spec_label,

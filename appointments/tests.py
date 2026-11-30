@@ -51,7 +51,6 @@ class AppointmentStepFlowTests(TestCase):
             "province": "N/A",
             "municipality": "Manila",
             "barangay": "Barangay",
-            "street": "1 Main Street",
         }
 
         for number in ("0912345678a", "091234-6789"):
@@ -75,7 +74,6 @@ class AppointmentStepFlowTests(TestCase):
             "province": "N/A",
             "municipality": "Manila",
             "barangay": "Barangay",
-            "street": "1 Main Street",
         })
 
         self.assertTrue(form.is_valid(), form.errors)
