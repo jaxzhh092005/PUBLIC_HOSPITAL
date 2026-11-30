@@ -24,6 +24,30 @@ class SpecializationForm(forms.Form):
         widget=forms.Select(attrs={"class": "field-select"}),
     )
 
+    def __init__(self, *args, doctor_specialization=None, **kwargs):
+        initial = dict(kwargs.get("initial") or {})
+        selected_value = initial.get("specialization")
+        if doctor_specialization:
+            selected_value = next(
+                (
+                    value
+                    for value, label in SPECIALIZATIONS
+                    if doctor_specialization.casefold()
+                    in {value.casefold(), label.casefold()}
+                ),
+                doctor_specialization,
+            )
+            initial["specialization"] = selected_value
+            kwargs["initial"] = initial
+
+        super().__init__(*args, **kwargs)
+        known_values = {value for value, _ in SPECIALIZATIONS}
+        if selected_value and selected_value not in known_values:
+            self.fields["specialization"].choices = [
+                *SPECIALIZATIONS,
+                (selected_value, doctor_specialization or selected_value),
+            ]
+
 
 class DateForm(forms.Form):
     date = forms.DateField(
@@ -52,8 +76,7 @@ def _input(placeholder="", **attrs):
 
 
 def _select(placeholder):
-    # Region / province / municipality options are loaded by JS (PSGC API),
-    # so the server only checks that a value was submitted.
+    # Location options are loaded by JS (PSGC API); the server checks submission.
     return forms.Select(attrs={"class": "field-select"}, choices=[("", placeholder)])
 
 
@@ -96,9 +119,12 @@ class InformationForm(forms.Form):
     province = forms.CharField(label="Province", widget=_select("— select region —"), error_messages={"required": REQ})
     municipality = forms.CharField(label="Municipality", widget=_select("— select municipality —"),
                                    error_messages={"required": REQ})
-    barangay = forms.CharField(label="Barangay", max_length=80, widget=_input(), error_messages={"required": REQ})
-    street = forms.CharField(label="House No. / Street", max_length=150, widget=_input(),
-                             error_messages={"required": REQ})
+    barangay = forms.CharField(
+        label="Barangay",
+        max_length=80,
+        widget=_select("— select barangay —"),
+        error_messages={"required": REQ},
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -35,7 +35,7 @@ class Appointment(models.Model):
     province = models.CharField(max_length=100)
     municipality = models.CharField(max_length=100)
     barangay = models.CharField(max_length=80)
-    street = models.CharField(max_length=150)
+    street = models.CharField(max_length=150, blank=True)
 
     # Step 4
     valid_id = models.FileField(upload_to="appointment_ids/")

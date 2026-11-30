@@ -7,7 +7,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+
+from doctors.models import Doctor
 
 from .forms import SPECIALIZATIONS, DateForm, DocumentsForm, InformationForm, SpecializationForm
 from .models import Appointment
@@ -26,8 +28,14 @@ def _context(number, **extra):
 
 @login_required(login_url="signin:login")
 def step1(request):
+    doctor_id = request.GET.get("doctor")
+    doctor = get_object_or_404(Doctor, pk=doctor_id) if doctor_id else None
     initial = {"specialization": request.session.get("specialization", "")}
-    form = SpecializationForm(request.POST or None, initial=initial)
+    form = SpecializationForm(
+        request.POST or None,
+        initial=initial,
+        doctor_specialization=doctor.specialization if doctor else None,
+    )
 
     if request.method == "POST" and form.is_valid():
         request.session["specialization"] = form.cleaned_data["specialization"]
@@ -133,7 +141,7 @@ def step5(request):
                 province=info["province"],
                 municipality=info["municipality"],
                 barangay=info["barangay"],
-                street=info["street"],
+                street="",
                 valid_id=id_file["path"],  # already saved in step 4
             )
         # Lets this browser see its own booking even without a login.
@@ -144,7 +152,7 @@ def step5(request):
         return redirect(next_url_name(5))
 
     name_parts = [info["first_name"], info.get("middle_name"), info["last_name"], info.get("suffix")]
-    address_parts = [info["street"], info["barangay"], info["municipality"],
+    address_parts = [info["barangay"], info["municipality"],
                      None if info["province"] == "N/A" else info["province"], info["region"]]
     review = {
         "specialization": spec_label,

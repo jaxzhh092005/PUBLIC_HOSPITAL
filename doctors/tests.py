@@ -36,6 +36,10 @@ class DoctorListTests(TestCase):
         self.assertContains(response, "Cardiology")
         self.assertContains(response, "Weekly availability")
         self.assertContains(response, reverse("doctors:profile", args=[doctor.pk]))
+        self.assertContains(
+            response,
+            f'href="{reverse("home:home")}?doctor={doctor.pk}"',
+        )
         self.assertContains(response, reverse("doctors:list"))
         self.assertContains(response, 'aria-current="page"', count=1)
 
@@ -132,6 +136,35 @@ class DoctorListTests(TestCase):
         self.assertContains(response, "Dr. endocrinologist")
         self.assertNotContains(response, "Dr. cardiologist")
         self.assertContains(response, 'name="specialty" value="Endocrinology"')
+
+    def test_ent_search_matches_full_specialization_name(self):
+        hospital = Hospital.objects.create(
+            name="Central Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        ent_user = get_user_model().objects.create_user(username="ent-doctor")
+        other_user = get_user_model().objects.create_user(username="other-doctor")
+        Doctor.objects.create(
+            user=ent_user,
+            hospital=hospital,
+            specialization="Ear, Nose & Throat",
+            license_number="LIC-ENT",
+        )
+        Doctor.objects.create(
+            user=other_user,
+            hospital=hospital,
+            specialization="Neurology",
+            license_number="LIC-NEUR",
+        )
+
+        response = self.client.get(
+            reverse("doctors:list"),
+            {"specialty": "ENT"},
+        )
+
+        self.assertContains(response, "Dr. ent-doctor")
+        self.assertNotContains(response, "Dr. other-doctor")
 
     def test_doctor_list_paginates_and_keeps_specialty_filter(self):
         hospital = Hospital.objects.create(

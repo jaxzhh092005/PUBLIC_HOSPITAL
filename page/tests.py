@@ -46,12 +46,14 @@ class LandingPageTests(TestCase):
             'value="Neurology"',
             'value="Cardiology"',
             'value="Pediatrics"',
+            'value="ENT"',
             'value="Skin &amp; Dermatology"',
             'value="Orthopedic Surgery"',
             'value="Eye and Vision"',
             'value="Nephrology"',
         ):
             self.assertContains(response, f"<option {option}")
+        self.assertContains(response, "Nose, Ear &amp; Throat")
         self.assertContains(response, f'const doctorListPath = "{reverse("doctors:list")}"')
         self.assertContains(response, f'const loginUrl = "{reverse("signin:login")}"')
         self.assertContains(response, 'document.addEventListener("click"')

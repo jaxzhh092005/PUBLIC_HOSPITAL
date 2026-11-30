@@ -1,6 +1,10 @@
 from django.contrib.auth import get_user_model
+from django import forms
 from django.test import TestCase
 from django.urls import reverse
+
+from doctors.models import Doctor
+from hospitals.models import Hospital
 
 from .forms import InformationForm
 
@@ -47,7 +51,6 @@ class AppointmentStepFlowTests(TestCase):
             "province": "N/A",
             "municipality": "Manila",
             "barangay": "Barangay",
-            "street": "1 Main Street",
         }
 
         for number in ("0912345678a", "091234-6789"):
@@ -71,7 +74,40 @@ class AppointmentStepFlowTests(TestCase):
             "province": "N/A",
             "municipality": "Manila",
             "barangay": "Barangay",
-            "street": "1 Main Street",
         })
 
         self.assertTrue(form.is_valid(), form.errors)
+
+    def test_information_form_uses_barangay_dropdown_without_street_field(self):
+        form = InformationForm()
+
+        self.assertNotIn("street", form.fields)
+        self.assertIsInstance(form.fields["barangay"].widget, forms.Select)
+
+    def test_step_one_preselects_the_selected_doctors_specialization(self):
+        user = get_user_model().objects.create_user(username="doctor")
+        hospital = Hospital.objects.create(
+            name="Central Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        doctor = Doctor.objects.create(
+            user=user,
+            hospital=hospital,
+            specialization="Otolaryngology",
+            license_number="LIC-ENT",
+        )
+        patient = get_user_model().objects.create_user(username="patient")
+        self.client.force_login(patient)
+
+        response = self.client.get(
+            reverse("appointments:step1"),
+            {"doctor": doctor.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"]["specialization"].value(),
+            "Otolaryngology",
+        )
+        self.assertContains(response, '<option value="Otolaryngology" selected>')
