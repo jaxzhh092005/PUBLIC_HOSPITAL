@@ -54,7 +54,7 @@
           <a class="doctor-profile-link" href="{% url 'doctors:profile' doctor.pk %}">
             <i class="bi bi-person-circle" aria-hidden="true"></i> View profile
           </a>
-          <a class="btn doctor-book" href="{% url 'home:home' %}?doctor={{ doctor.pk }}">Book appointment</a>
+          <a class="btn doctor-book" href="{% url 'appointments:doctor' doctor.pk %}">Book appointment</a>
         </div>
       </article>
     {% empty %}

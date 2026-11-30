@@ -1,0 +1,67 @@
+{% extends "hospital_admin/base.html" %}
+
+{% block title %}Hospitals{% endblock %}
+
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <p class="eyebrow">FACILITIES</p>
+    <h1>Hospitals</h1>
+    <p class="page-subtitle">Manage hospital locations and contact details.</p>
+  </div>
+  {% if perms.hospitals.add_hospital %}
+    <a class="button button-primary" href="{% url 'admin-hospital-add' %}"><span aria-hidden="true">+</span> Add hospital</a>
+  {% endif %}
+</section>
+
+<section class="panel directory-panel">
+  <div class="directory-toolbar">
+    <div><h2>Hospital directory</h2><p>{{ page_obj.paginator.count }} hospital{{ page_obj.paginator.count|pluralize }}</p></div>
+    <form class="search-form" method="get">
+      <label class="sr-only" for="hospital-search">Search hospitals</label>
+      <span aria-hidden="true">&#9906;</span>
+      <input id="hospital-search" name="q" value="{{ search }}" type="search" placeholder="Search name, address, or phone">
+      {% if search %}<a href="{% url 'admin-hospitals' %}" class="clear-search">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Hospital</th><th>Address</th><th>Phone</th><th>Doctors</th><th></th></tr></thead>
+        <tbody>
+          {% for hospital in page_obj %}
+            <tr>
+              <td><strong>{{ hospital.name }}</strong></td>
+              <td>{{ hospital.address }}</td>
+              <td>{{ hospital.phone }}</td>
+              <td>{{ hospital.doctor_count }}</td>
+              <td>
+                {% if perms.hospitals.change_hospital %}
+                  <a class="text-link" href="{% url 'admin-hospital-edit' hospital.pk %}">Edit</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pagination" aria-label="Hospital pages">
+        {% if page_obj.has_previous %}<a href="?q={{ search|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?q={{ search|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-directory">
+      <span class="empty-directory-icon" aria-hidden="true">&#8962;</span>
+      <h3>{% if search %}No hospitals found{% else %}No hospitals added yet{% endif %}</h3>
+      <p>{% if search %}Try a different search term.{% else %}Add a hospital before assigning doctors or schedules.{% endif %}</p>
+      {% if not search and perms.hospitals.add_hospital %}
+        <a class="button button-primary" href="{% url 'admin-hospital-add' %}">Add your first hospital</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -2,13 +2,24 @@
 {% block title %}Choose a Specialty{% endblock %}
 
 {% block step_fields %}
-  <div class="field">
-    <label for="{{ form.specialization.id_for_label }}">
-      {{ form.specialization.label }} <span class="req">*</span>
-    </label>
-    {{ form.specialization }}
-    {% for error in form.specialization.errors %}
-      <p class="field-error" role="alert">{{ error }}</p>
-    {% endfor %}
-  </div>
+  {% if selected_doctor %}
+    <section class="review-card" aria-labelledby="selected-doctor-heading">
+      <h2 id="selected-doctor-heading" class="review-title">Selected Doctor</h2>
+      <dl>
+        <div><dt>Doctor:</dt><dd>Dr. {{ selected_doctor.user.get_full_name|default:selected_doctor.user.username }}</dd></div>
+        <div><dt>Specialization:</dt><dd>{{ selected_doctor.specialization }}</dd></div>
+        <div><dt>Hospital:</dt><dd>{{ selected_doctor.hospital.name }}</dd></div>
+      </dl>
+    </section>
+  {% else %}
+    <div class="field">
+      <label for="{{ form.specialization.id_for_label }}">
+        {{ form.specialization.label }} <span class="req">*</span>
+      </label>
+      {{ form.specialization }}
+      {% for error in form.specialization.errors %}
+        <p class="field-error" role="alert">{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
 {% endblock %}

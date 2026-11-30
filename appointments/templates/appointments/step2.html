@@ -1,6 +1,23 @@
 {% extends "appointments/step_base.html" %}
+{% load static %}
 
 {% block step_fields %}
+{% if doctor %}
+<section class="review-card doctor-availability" aria-labelledby="doctor-availability-heading"
+         data-slot-availability-url="{% url 'appointments:doctor_slots' doctor.pk %}">
+  <h2 id="doctor-availability-heading" class="review-title">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }} — Weekly Availability</h2>
+  {% if availability %}
+    <div class="doctor-availability-schedules">
+      {% for schedule in availability %}
+        <div>{{ schedule.get_day_display }}: {{ schedule.start_time|time:"g:i A" }}–{{ schedule.end_time|time:"g:i A" }}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">This doctor has not posted any available appointment days.</p>
+  {% endif %}
+  <p id="slot-availability-status" class="muted" role="status" aria-live="polite">Choose a date to check remaining patient slots.</p>
+</section>
+{% endif %}
 <div class="field">
   <label for="{{ form.date.id_for_label }}">
     {{ form.date.label }} <span class="req" aria-hidden="true">*</span>
@@ -10,4 +27,9 @@
     <p class="field-error" role="alert">{{ error }}</p>
   {% endfor %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  {% if doctor %}<script src="{% static 'appointments/js/slot-availability.js' %}" defer></script>{% endif %}
 {% endblock %}

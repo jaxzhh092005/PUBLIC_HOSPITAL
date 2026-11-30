@@ -41,8 +41,11 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--teal); outline-
 
 /* Navbar */
 .navbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: .75rem 2rem; background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .75rem 2rem;
+  background: var(--white);
   border-bottom: 1px solid var(--border);
 }
 .navbar-brand { display: flex; align-items: center; gap: .5rem; color: var(--teal); font-weight: 600; }

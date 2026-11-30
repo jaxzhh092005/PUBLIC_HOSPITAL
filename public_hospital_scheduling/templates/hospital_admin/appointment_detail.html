@@ -1,0 +1,56 @@
+{% extends "hospital_admin/base.html" %}
+
+{% block title %}Appointment details{% endblock %}
+
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <p class="eyebrow">APPOINTMENT REQUEST</p>
+    <h1>{{ appointment.last_name }}, {{ appointment.first_name }}</h1>
+    <p class="page-subtitle">{{ appointment.specialization }} · {{ appointment.appointment_date|date:"F j, Y" }}</p>
+  </div>
+  <a class="button button-secondary" href="{% url 'admin-appointments' %}">Back to appointments</a>
+</section>
+
+<div class="appointment-detail-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">PATIENT</p><h2>Patient information</h2></div></div>
+    <dl class="appointment-details">
+      <div><dt>Name</dt><dd>{{ appointment.first_name }} {{ appointment.middle_name }} {{ appointment.last_name }} {{ appointment.suffix }}</dd></div>
+      <div><dt>Birth date</dt><dd>{{ appointment.birthdate|date:"F j, Y" }}</dd></div>
+      <div><dt>Gender</dt><dd>{{ appointment.gender }}</dd></div>
+      <div><dt>Email</dt><dd><a href="mailto:{{ appointment.email }}">{{ appointment.email }}</a></dd></div>
+      <div><dt>Contact number</dt><dd>{{ appointment.contact_number }}</dd></div>
+      <div><dt>Address</dt><dd>{{ appointment.street }}, {{ appointment.barangay }}, {{ appointment.municipality }}, {{ appointment.province }}, {{ appointment.region }}</dd></div>
+      <div><dt>Valid ID</dt><dd>{% if appointment.valid_id %}<a href="{{ appointment.valid_id.url }}">View uploaded ID</a>{% else %}No ID uploaded{% endif %}</dd></div>
+      <div><dt>Submitted</dt><dd>{{ appointment.created_at|date:"F j, Y, g:i A" }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">SCHEDULING</p><h2>Appointment status and assignment</h2></div></div>
+    {% if can_change %}
+      <form class="appointment-update-form" method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% endfor %}
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">Save appointment</button>
+        </div>
+      </form>
+    {% else %}
+      <dl class="appointment-details">
+        <div><dt>Status</dt><dd><span class="status status-{{ appointment.status|lower }}">{{ appointment.get_status_display }}</span></dd></div>
+        <div><dt>Assigned doctor</dt><dd>{{ appointment.doctor_name|default:"Not assigned" }}</dd></div>
+        <div><dt>Hospital</dt><dd>{{ appointment.hospital_name|default:"Not assigned" }}</dd></div>
+        <div><dt>Appointment time</dt><dd>{{ appointment.appointment_time|time:"g:i A"|default:"Not assigned" }}</dd></div>
+      </dl>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

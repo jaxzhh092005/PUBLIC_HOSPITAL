@@ -7,7 +7,13 @@
 <section class="schedule-card">
   <header class="schedule-head">
     <h1>Schedule Your Appointment</h1>
-    <p>Please select the type of appointment you would like to book</p>
+    {% if selected_doctor %}
+      <p>Confirm your selected doctor and specialization to continue.</p>
+    {% elif doctor %}
+      <p>Select a date that matches this doctor's weekly availability.</p>
+    {% else %}
+      <p>Please select the type of appointment you would like to book</p>
+    {% endif %}
   </header>
 
   {% include "appointments/_stepper.html" %}

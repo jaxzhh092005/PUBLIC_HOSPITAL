@@ -157,16 +157,32 @@ class AdminAccessTests(TestCase):
         )
         self.client.force_login(admin_user)
 
-        response = self.client.get(reverse("admin:index"))
+        response = self.client.get(reverse("admin-dashboard"))
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "hospital_admin/dashboard.html")
         self.assertContains(response, "CareBoard")
         self.assertContains(response, "Add doctor")
         self.assertContains(response, reverse("admin-doctor-add"))
-        self.assertContains(response, reverse("admin:doctors_availability_changelist"))
-        self.assertContains(response, reverse("admin:appointments_appointment_changelist"))
-        self.assertContains(response, reverse("admin:hospitals_hospital_changelist"))
+        self.assertContains(response, reverse("admin-schedules"))
+        self.assertContains(response, reverse("admin-appointments"))
+        self.assertContains(response, reverse("admin-hospitals"))
+
+    def test_advanced_admin_uses_hospital_scheduling_workspace(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="admin@example.com",
+            email="admin@example.com",
+            password="secret123",
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get(reverse("admin-advanced"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "hospital_admin/advanced.html")
+        self.assertContains(response, "Advanced admin")
+        self.assertContains(response, reverse("admin-doctors"))
+        self.assertNotContains(response, reverse("admin:doctors_doctor_changelist"))
 
     def test_dashboard_doctor_form_creates_doctor_and_login(self):
         admin_user = get_user_model().objects.create_superuser(
@@ -215,3 +231,84 @@ class AdminAccessTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, reverse("admin-doctor-add"))
         self.assertNotContains(response, reverse("admin:appointments_appointment_changelist"))
+
+
+class AccountWorkspaceTests(TestCase):
+    def setUp(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="accounts-admin",
+            email="admin@example.com",
+            password="secret123",
+        )
+        self.client.force_login(admin_user)
+
+    def test_account_list_filters_in_custom_workspace(self):
+        user_model = get_user_model()
+        user_model.objects.create_user(
+            username="morgan",
+            email="morgan@example.com",
+            password="secret123",
+            first_name="Morgan",
+            role="DOCTOR",
+            is_active=True,
+        )
+        user_model.objects.create_user(
+            username="casey",
+            email="casey@example.com",
+            password="secret123",
+            first_name="Casey",
+            role="PATIENT",
+            is_active=True,
+        )
+
+        response = self.client.get(reverse("admin-users"), {
+            "q": "Morgan",
+            "role": "DOCTOR",
+            "active": "yes",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "hospital_admin/accounts.html")
+        self.assertContains(response, "Morgan")
+        self.assertNotContains(response, "Casey")
+        self.assertNotContains(response, reverse("admin:accounts_user_changelist"))
+
+    def test_account_can_be_created_and_updated_in_custom_workspace(self):
+        response = self.client.post(reverse("admin-user-add"), {
+            "username": "new-nurse",
+            "email": "nurse@example.com",
+            "first_name": "Taylor",
+            "last_name": "Nurse",
+            "role": "NURSE",
+            "is_staff": "on",
+            "is_active": "on",
+            "password": "Strong!Password492",
+            "password_confirm": "Strong!Password492",
+        })
+
+        self.assertRedirects(response, reverse("admin-users"))
+        user = get_user_model().objects.get(username="new-nurse")
+        self.assertEqual(user.role, "NURSE")
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_active)
+        self.assertTrue(user.check_password("Strong!Password492"))
+        self.assertTrue(Profile.objects.filter(user=user).exists())
+
+        response = self.client.post(
+            reverse("admin-user-edit", args=[user.pk]),
+            {
+                "username": "new-nurse",
+                "email": "nurse@example.com",
+                "first_name": "Taylor",
+                "last_name": "Nurse",
+                "role": "ADMIN",
+                "is_staff": "",
+                "is_active": "",
+            },
+        )
+
+        self.assertRedirects(response, reverse("admin-users"))
+        user.refresh_from_db()
+        self.assertEqual(user.role, "ADMIN")
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_active)

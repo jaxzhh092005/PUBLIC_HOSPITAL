@@ -27,39 +27,39 @@
           </a>
         {% endif %}
         {% if perms.appointments.view_appointment %}
-          <a class="nav-link" href="{% url 'admin:appointments_appointment_changelist' %}">
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-appointments' or request.resolver_match.url_name == 'admin-appointment-detail' %} active{% endif %}" href="{% url 'admin-appointments' %}">
             <span class="nav-icon" aria-hidden="true">&#9638;</span> Appointments
           </a>
         {% endif %}
-        {% if perms.doctors.view_availability or perms.doctors.add_availability or perms.doctors.change_availability %}
-          <a class="nav-link" href="{% url 'admin:doctors_availability_changelist' %}">
+        {% if perms.doctors.view_availability %}
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-schedules' or request.resolver_match.url_name == 'admin-schedule-add' or request.resolver_match.url_name == 'admin-schedule-edit' %} active{% endif %}" href="{% url 'admin-schedules' %}">
             <span class="nav-icon" aria-hidden="true">&#9719;</span> Schedules
           </a>
         {% endif %}
         {% if perms.hospitals.view_hospital %}
-          <a class="nav-link" href="{% url 'admin:hospitals_hospital_changelist' %}">
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-hospitals' or request.resolver_match.url_name == 'admin-hospital-add' or request.resolver_match.url_name == 'admin-hospital-edit' %} active{% endif %}" href="{% url 'admin-hospitals' %}">
             <span class="nav-icon" aria-hidden="true">&#8962;</span> Hospitals
           </a>
         {% endif %}
 
         <span class="nav-label nav-label-spaced">SYSTEM TOOLS</span>
         {% if perms.accounts.view_user %}
-          <a class="nav-link" href="{% url 'admin:accounts_user_changelist' %}">
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-users' or request.resolver_match.url_name == 'admin-user-add' or request.resolver_match.url_name == 'admin-user-edit' %} active{% endif %}" href="{% url 'admin-users' %}">
             <span class="nav-icon" aria-hidden="true">&#9787;</span> User accounts
           </a>
         {% endif %}
         {% if perms.patients.view_patient %}
-          <a class="nav-link" href="{% url 'admin:patients_patient_changelist' %}">
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-patients' or request.resolver_match.url_name == 'admin-patient-add' or request.resolver_match.url_name == 'admin-patient-edit' %} active{% endif %}" href="{% url 'admin-patients' %}">
             <span class="nav-icon" aria-hidden="true">&#9822;</span> Patients
           </a>
         {% endif %}
         {% if perms.files.view_medicalfile %}
-          <a class="nav-link" href="{% url 'admin:files_medicalfile_changelist' %}">
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-files' or request.resolver_match.url_name == 'admin-file-add' or request.resolver_match.url_name == 'admin-file-edit' %} active{% endif %}" href="{% url 'admin-files' %}">
             <span class="nav-icon" aria-hidden="true">&#9776;</span> Files
           </a>
         {% endif %}
-        {% if perms.doctors.view_doctor or perms.appointments.view_appointment or perms.hospitals.view_hospital %}
-          <a class="nav-link" href="{% url 'admin:doctors_doctor_changelist' %}">
+        {% if perms.doctors.view_doctor or perms.appointments.view_appointment or perms.hospitals.view_hospital or perms.accounts.view_user or perms.patients.view_patient or perms.files.view_medicalfile %}
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-advanced' %} active{% endif %}" href="{% url 'admin-advanced' %}">
             <span class="nav-icon" aria-hidden="true">&#9881;</span> Advanced admin
           </a>
         {% endif %}

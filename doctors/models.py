@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 from hospitals.models import Hospital
 
@@ -43,9 +44,10 @@ class Availability(models.Model):
 
     end_time = models.TimeField()
 
-    slot_duration = models.IntegerField(
+    slots = models.PositiveIntegerField(
         default=30,
-        help_text="minutes"
+        validators=[MinValueValidator(1)],
+        help_text="Number of patients that can be seen during this availability window.",
     )
 
     def __str__(self):

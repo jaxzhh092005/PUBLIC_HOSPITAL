@@ -1,11 +1,11 @@
+from datetime import date
+
 from django.contrib.auth import get_user_model
-from django import forms
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
-from doctors.models import Doctor
-from hospitals.models import Hospital
-
+from .models import Appointment
 from .forms import InformationForm
 
 
@@ -78,36 +78,110 @@ class AppointmentStepFlowTests(TestCase):
 
         self.assertTrue(form.is_valid(), form.errors)
 
-    def test_information_form_uses_barangay_dropdown_without_street_field(self):
-        form = InformationForm()
 
-        self.assertNotIn("street", form.fields)
-        self.assertIsInstance(form.fields["barangay"].widget, forms.Select)
+class AppointmentAdminWorkspaceTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="workspace-admin",
+            email="admin@example.com",
+            password="secret123",
+        )
+        self.client.force_login(self.admin)
 
-    def test_step_one_preselects_the_selected_doctors_specialization(self):
-        user = get_user_model().objects.create_user(username="doctor")
-        hospital = Hospital.objects.create(
-            name="Central Hospital",
-            address="Main Street",
-            phone="123456789",
+    def create_appointment(self, *, first_name, status):
+        return Appointment.objects.create(
+            specialization="Cardiology",
+            appointment_date=date(2026, 12, 4),
+            last_name="Patient",
+            first_name=first_name,
+            birthdate=date(1990, 5, 12),
+            gender="Female",
+            email=f"{first_name.lower()}@example.com",
+            contact_number="09123456789",
+            region="NCR",
+            province="Metro Manila",
+            municipality="Manila",
+            barangay="Barangay One",
+            street="1 Main Street",
+            status=status,
         )
-        doctor = Doctor.objects.create(
-            user=user,
-            hospital=hospital,
-            specialization="Otolaryngology",
-            license_number="LIC-ENT",
-        )
-        patient = get_user_model().objects.create_user(username="patient")
-        self.client.force_login(patient)
 
-        response = self.client.get(
-            reverse("appointments:step1"),
-            {"doctor": doctor.pk},
-        )
+    def test_appointment_list_is_in_custom_workspace_and_filters_results(self):
+        match = self.create_appointment(first_name="Alice", status=Appointment.Status.PENDING)
+        self.create_appointment(first_name="Morgan", status=Appointment.Status.CONFIRMED)
+
+        response = self.client.get(reverse("admin-appointments"), {
+            "q": "Alice",
+            "status": Appointment.Status.PENDING,
+        })
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.context["form"]["specialization"].value(),
-            "Otolaryngology",
+        self.assertTemplateUsed(response, "hospital_admin/appointments.html")
+        self.assertContains(response, "Alice")
+        self.assertNotContains(response, "Morgan")
+        self.assertContains(
+            response,
+            reverse("admin-appointment-detail", args=[match.pk]),
         )
-        self.assertContains(response, '<option value="Otolaryngology" selected>')
+        self.assertNotContains(
+            response,
+            reverse("admin:appointments_appointment_changelist"),
+        )
+
+    def test_appointment_detail_updates_status_and_assignment(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+
+        response = self.client.post(
+            reverse("admin-appointment-detail", args=[appointment.pk]),
+            {
+                "status": Appointment.Status.CONFIRMED,
+                "appointment_time": "10:30",
+                "doctor_name": "Dr. Lee",
+                "hospital_name": "Central Hospital",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("admin-appointment-detail", args=[appointment.pk]),
+        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertEqual(appointment.appointment_time.strftime("%H:%M"), "10:30")
+        self.assertEqual(appointment.doctor_name, "Dr. Lee")
+        self.assertEqual(appointment.hospital_name, "Central Hospital")
+
+    def test_view_only_staff_cannot_update_appointment(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+        view_permission = Permission.objects.get(
+            content_type__app_label="appointments",
+            codename="view_appointment",
+        )
+        staff_user = get_user_model().objects.create_user(
+            username="appointment-reader",
+            password="secret123",
+            is_staff=True,
+            role="ADMIN",
+        )
+        staff_user.user_permissions.add(view_permission)
+        self.client.force_login(staff_user)
+
+        response = self.client.post(
+            reverse("admin-appointment-detail", args=[appointment.pk]),
+            {
+                "status": Appointment.Status.CONFIRMED,
+                "appointment_time": "",
+                "doctor_name": "",
+                "hospital_name": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.PENDING)

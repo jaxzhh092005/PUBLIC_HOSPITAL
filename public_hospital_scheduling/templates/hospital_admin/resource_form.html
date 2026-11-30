@@ -1,0 +1,39 @@
+{% extends "hospital_admin/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <p class="eyebrow">{{ section_label }}</p>
+    <h1>{{ page_title }}</h1>
+    <p class="page-subtitle">{{ page_description }}</p>
+  </div>
+  <a class="button button-secondary" href="{% url back_url %}">Back</a>
+</section>
+
+<form class="panel doctor-form resource-form" method="post"{% if form_enctype %} enctype="{{ form_enctype }}"{% endif %} novalidate>
+  {% csrf_token %}
+  <div class="form-section-heading">
+    <span class="form-step">01</span>
+    <div><h2>{{ form_heading }}</h2><p>{{ form_description }}</p></div>
+  </div>
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="form-field{% if field.field.widget.attrs.class == 'form-field-wide' %} form-field-wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if form.non_field_errors %}
+    <div class="notice notice-error">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+  {% endif %}
+  <div class="form-actions">
+    <a class="button button-secondary" href="{% url back_url %}">Cancel</a>
+    <button class="button button-primary" type="submit">{{ submit_label }}</button>
+  </div>
+</form>
+{% endblock %}

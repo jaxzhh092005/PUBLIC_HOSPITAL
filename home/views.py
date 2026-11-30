@@ -9,6 +9,7 @@ def home(request):
     selected_doctor = Doctor.objects.filter(pk=doctor_id).first() if doctor_id else None
 
     if request.method == "POST":
+        request.session.pop("booking_doctor_id", None)
         request.session["appointment_type"] = request.POST.get(
             "appointment_type",
             "clinical",

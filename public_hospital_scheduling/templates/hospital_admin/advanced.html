@@ -1,0 +1,40 @@
+{% extends "hospital_admin/base.html" %}
+
+{% block title %}Advanced admin{% endblock %}
+
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <p class="eyebrow">SYSTEM TOOLS</p>
+    <h1>Advanced admin</h1>
+    <p class="page-subtitle">Administrative summaries and tools inside your hospital workspace.</p>
+  </div>
+</section>
+
+<section class="stats-grid" aria-label="Administrative summary">
+  {% for stat in stats %}
+    <article class="stat-card">
+      <div class="stat-top"><span class="stat-label">{{ stat.label }}</span><span class="stat-icon">{{ stat.icon }}</span></div>
+      <strong class="stat-value">{{ stat.value }}</strong>
+      <span class="stat-footnote">Available in this workspace</span>
+    </article>
+  {% empty %}
+    <div class="empty-state">Your account does not currently have permission to view administrative summaries.</div>
+  {% endfor %}
+</section>
+
+<section class="panel shortcuts-panel">
+  <div class="panel-heading">
+    <div><p class="eyebrow">WORKSPACE</p><h2>Administrative tools</h2></div>
+  </div>
+  <div class="shortcut-list">
+    {% for tool in tools %}
+      <a class="shortcut" href="{{ tool.url }}">
+        <span class="shortcut-icon teal">{{ tool.icon }}</span>
+        <span><strong>{{ tool.title }}</strong><small>{{ tool.description }}</small></span>
+        <b aria-hidden="true">&rarr;</b>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
