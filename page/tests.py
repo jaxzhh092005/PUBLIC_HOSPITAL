@@ -69,6 +69,42 @@ class LandingPageTests(TestCase):
 
         self.assertContains(response, "const isAuthenticated = true")
 
+    def test_authenticated_user_remains_signed_in_until_explicit_logout(self):
+        user = get_user_model().objects.create_user(
+            username="patient",
+            role="PATIENT",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+        self.assertContains(response, f'href="{reverse("home:home")}">HOME</a>')
+        self.assertContains(response, f'action="{reverse("signin:logout")}"')
+        self.assertContains(response, 'class="bi bi-box-arrow-right"')
+        self.assertContains(response, "LOGOUT")
+        self.assertNotContains(response, "SIGN UP / LOGIN")
+
+        logout_response = self.client.post(reverse("signin:logout"), follow=True)
+
+        self.assertFalse(logout_response.wsgi_request.user.is_authenticated)
+        self.assertContains(logout_response, "SIGN UP / LOGIN")
+
+    def test_doctor_landing_header_links_to_doctor_dashboard(self):
+        user = get_user_model().objects.create_user(
+            username="doctor",
+            role="DOCTOR",
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertContains(
+            response,
+            f'href="{reverse("doctor-dashboard")}">DOCTOR DASHBOARD</a>',
+        )
+
     def test_common_condition_cards_link_to_related_doctor_specialties(self):
         response = self.client.get(reverse("landing"))
         doctor_list_url = reverse("doctors:list")
@@ -87,3 +123,10 @@ class LandingPageTests(TestCase):
                 response,
                 f'href="{doctor_list_url}?specialty={specialty}"',
             )
+
+    def test_contact_now_links_to_hotline_numbers(self):
+        response = self.client.get(reverse("landing"))
+
+        self.assertContains(response, 'href="#hotlines">CONTACT NOW</a>')
+        self.assertContains(response, 'id="hotlines"')
+        self.assertContains(response, 'class="hl-num" href="tel:911"')

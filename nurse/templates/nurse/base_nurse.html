@@ -1,0 +1,113 @@
+{% extends "page/base.html" %}
+{% load static %}
+
+{% block title %}Nurse Workspace | Public Hospital{% endblock %}
+{% block body_class %}nurse-page{% endblock %}
+
+{% block extra_css %}
+  {{ block.super }}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'nurse/css/dashboard.css' %}">
+{% endblock %}
+
+{% block navbar %}
+  <header class="nurse-navbar">
+    <a href="{% url 'landing' %}" class="nurse-brand" aria-label="Public Hospital home">
+      <img src="{% static 'images/logo.png' %}" alt="Public Hospital logo">
+    </a>
+
+    <button class="nurse-nav-toggle" type="button" aria-label="Toggle nurse navigation"
+            aria-expanded="false" aria-controls="nurseNavLinks">
+      <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+
+    <nav class="nurse-nav" aria-label="Nurse workspace">
+      <ul class="nurse-nav-links" id="nurseNavLinks">
+        <li>
+          <a href="{% url 'nurse:check_in' %}"
+             {% if request.resolver_match.url_name == "check_in" %}class="active" aria-current="page"{% endif %}>
+            CHECK-IN
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'nurse:vitals' %}"
+             {% if request.resolver_match.url_name == "vitals" %}class="active" aria-current="page"{% endif %}>
+            VITALS
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'nurse:records' %}"
+             {% if request.resolver_match.url_name == "records" %}class="active" aria-current="page"{% endif %}>
+            RECORDS
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'nurse:appointments' %}"
+             {% if request.resolver_match.url_name == "appointments" %}class="active" aria-current="page"{% endif %}>
+            APPOINTMENTS
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'accounts:detail' %}" class="nurse-settings" aria-label="Settings">
+            <i class="bi bi-gear" aria-hidden="true"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="nurse-shell">
+    <section class="nurse-hero" aria-labelledby="nurse-hero-title">
+      <p class="nurse-hero-label">NURSE WORKSPACE</p>
+      <h1 id="nurse-hero-title">{% block nurse_hero_title %}NURSE DASHBOARD{% endblock %}</h1>
+      <p>{% block nurse_hero_subtitle %}Care coordination at your hospital{% endblock %}</p>
+    </section>
+
+    <section class="nurse-card">
+      {% block nurse_content %}{% endblock %}
+    </section>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const navToggle = document.querySelector(".nurse-nav-toggle");
+      const navLinks = document.getElementById("nurseNavLinks");
+
+      if (navToggle && navLinks) {
+        navToggle.addEventListener("click", () => {
+          const isOpen = navLinks.classList.toggle("open");
+          navToggle.setAttribute("aria-expanded", String(isOpen));
+        });
+      }
+
+      document.querySelectorAll("[data-dialog-open]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const dialog = document.getElementById(button.dataset.dialogOpen);
+          if (dialog && typeof dialog.showModal === "function") dialog.showModal();
+        });
+      });
+
+      document.querySelectorAll("[data-dialog-close]").forEach((button) => {
+        button.addEventListener("click", () => button.closest("dialog")?.close());
+      });
+
+      document.querySelectorAll("dialog[data-open='true']").forEach((dialog) => {
+        if (typeof dialog.showModal === "function") dialog.showModal();
+      });
+
+      document.querySelectorAll("dialog").forEach((dialog) => {
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+      });
+    });
+  </script>
+{% endblock %}

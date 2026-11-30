@@ -1,0 +1,15 @@
+{% if notes %}
+  <ol class="records-note-list">
+    {% for note in notes %}
+      <li class="records-note">
+        <div class="records-note-meta">
+          <strong>{{ note.author.user.get_full_name|default:note.author.user.username }}</strong>
+          <time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"M j, Y · g:i A" }}</time>
+        </div>
+        <p>{{ note.text|linebreaksbr }}</p>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p class="records-empty-copy">No notes have been added to this patient record.</p>
+{% endif %}

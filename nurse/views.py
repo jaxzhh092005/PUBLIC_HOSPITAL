@@ -1,31 +1,504 @@
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.db import transaction
+from django.db.models import Prefetch, Q
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.views.generic import RedirectView, TemplateView, View
 
 from appointments.models import Appointment
-from .models import Nurse
+from files.models import MedicalFile
+from patients.models import Patient
+
+from .forms import PatientNoteForm, VitalSignForm, WalkInAppointmentForm
+from .mixins import NurseRequiredMixin
+from .models import Nurse, PatientNote, VitalSign
 
 
-@login_required
-def nurse_dashboard(request):
-    nurse = get_object_or_404(
-        Nurse.objects.select_related('hospital'),
-        user=request.user,
+RECORD_TABS = {
+    "history": "nurse/partials/records_history.html",
+    "vitals": "nurse/partials/records_vitals.html",
+    "files": "nurse/partials/records_files.html",
+    "notes": "nurse/partials/records_notes.html",
+}
+
+
+def _nurse_for_user(user):
+    return get_object_or_404(
+        Nurse.objects.select_related("hospital"),
+        user=user,
     )
-    appointments = (
+
+
+def _todays_appointments(nurse, today):
+    return (
         Appointment.objects.filter(
-            doctor__hospital=nurse.hospital,
-            appointment_date__gte=timezone.localdate(),
+            doctor__hospital_id=nurse.hospital_id,
+            appointment_date=today,
         )
-        .select_related('patient__user', 'doctor__user')
-        .order_by('appointment_date', 'appointment_time')
+        .select_related("doctor", "doctor__user", "user")
+        .order_by("appointment_time", "pk")
     )
-    return render(
-        request,
-        'nurse/dashboard.html',
-        {
-            'nurse': nurse,
-            'appointments': appointments,
-            'today': timezone.localdate(),
-        },
+
+
+def _arrived_appointments(nurse, *, today=None):
+    appointments = Appointment.objects.filter(
+        doctor__hospital_id=nurse.hospital_id,
+        status=Appointment.Status.ARRIVED,
     )
+    if today is not None:
+        appointments = appointments.filter(appointment_date=today)
+    return appointments.select_related("doctor", "doctor__user", "user").order_by(
+        "-appointment_date",
+        "appointment_time",
+        "pk",
+    )
+
+
+def _arrived_appointment_for_nurse(nurse, appointment_id, *, today=None):
+    return get_object_or_404(
+        _arrived_appointments(nurse, today=today),
+        pk=appointment_id,
+    )
+
+
+def _patient_for_appointment(appointment):
+    if not appointment.user_id:
+        return None
+    return Patient.objects.filter(user_id=appointment.user_id).first()
+
+
+def _patient_age(birthdate, today):
+    if not birthdate:
+        return None
+    return today.year - birthdate.year - (
+        (today.month, today.day) < (birthdate.month, birthdate.day)
+    )
+
+
+def _check_in_context(nurse, walk_in_form=None):
+    today = timezone.localdate()
+    return {
+        "nurse": nurse,
+        "today": today,
+        "appointments": _todays_appointments(nurse, today),
+        "walk_in_form": (
+            walk_in_form
+            if walk_in_form is not None
+            else WalkInAppointmentForm(nurse=nurse)
+        ),
+    }
+
+
+def _vitals_context(nurse, appointment_id=None, vital_form=None):
+    today = timezone.localdate()
+    appointments = _arrived_appointments(nurse, today=today)
+    selected_appointment = (
+        _arrived_appointment_for_nurse(nurse, appointment_id, today=today)
+        if appointment_id
+        else appointments.first()
+    )
+    return {
+        "nurse": nurse,
+        "today": today,
+        "arrived_appointments": appointments,
+        "selected_appointment": selected_appointment,
+        "vital_form": vital_form if vital_form is not None else VitalSignForm(),
+    }
+
+
+def _record_tab_context(nurse, appointment):
+    patient = _patient_for_appointment(appointment)
+
+    if appointment.user_id:
+        history = Appointment.objects.filter(
+            user_id=appointment.user_id,
+            doctor__hospital_id=nurse.hospital_id,
+        ).select_related("doctor", "doctor__user", "user").order_by(
+            "-appointment_date",
+            "-appointment_time",
+        )
+        vital_filter = (
+            Q(appointment_id=appointment.pk)
+            | Q(
+                appointment__user_id=appointment.user_id,
+                appointment__doctor__hospital_id=nurse.hospital_id,
+            )
+        )
+        note_filter = (
+            Q(appointment_id=appointment.pk)
+            | Q(
+                appointment__user_id=appointment.user_id,
+                appointment__doctor__hospital_id=nurse.hospital_id,
+            )
+        )
+        if patient:
+            vital_filter |= Q(
+                patient_id=patient.pk,
+                recorded_by__hospital_id=nurse.hospital_id,
+            )
+            note_filter |= Q(
+                patient_id=patient.pk,
+                author__hospital_id=nurse.hospital_id,
+            )
+    else:
+        history = Appointment.objects.filter(pk=appointment.pk)
+        vital_filter = Q(appointment_id=appointment.pk)
+        note_filter = Q(appointment_id=appointment.pk)
+
+    vitals = (
+        VitalSign.objects.filter(vital_filter)
+        .select_related("patient__user", "appointment", "recorded_by__user")
+        .distinct()
+        .order_by("-created_at", "-pk")
+    )
+    files = (
+        MedicalFile.objects.filter(patient=patient).select_related("patient__user").order_by(
+            "-uploaded_at",
+            "-pk",
+        )
+        if patient
+        else MedicalFile.objects.none()
+    )
+    notes = (
+        PatientNote.objects.filter(note_filter)
+        .select_related("patient__user", "appointment", "author__user")
+        .distinct()
+        .order_by("-created_at", "-pk")
+    )
+    return {
+        "appointment": appointment,
+        "patient": patient,
+        "history": history,
+        "vitals": vitals,
+        "files": files,
+        "notes": notes,
+    }
+
+
+def _records_context(
+    nurse,
+    appointment_id=None,
+    tab="history",
+    note_form=None,
+    note_modal_open=False,
+):
+    arrived_appointments = list(_arrived_appointments(nurse))
+    if appointment_id:
+        selected_appointment = _arrived_appointment_for_nurse(nurse, appointment_id)
+    else:
+        selected_appointment = arrived_appointments[0] if arrived_appointments else None
+
+    if tab not in RECORD_TABS:
+        tab = "history"
+
+    today = timezone.localdate()
+    patient = _patient_for_appointment(selected_appointment) if selected_appointment else None
+    birthdate = (
+        patient.birthdate
+        if patient
+        else selected_appointment.birthdate if selected_appointment else None
+    )
+    context = {
+        "nurse": nurse,
+        "today": today,
+        "arrived_appointments": arrived_appointments,
+        "selected_appointment": selected_appointment,
+        "patient": patient,
+        "patient_age": _patient_age(birthdate, today),
+        "patient_id_label": (
+            str(patient.pk)
+            if patient
+            else f"Visit {selected_appointment.pk}" if selected_appointment else ""
+        ),
+        "tab": tab,
+        "record_tab_labels": (
+            ("history", "History"),
+            ("vitals", "Vitals"),
+            ("files", "Files"),
+            ("notes", "Notes"),
+        ),
+        "partial_template": RECORD_TABS[tab],
+        "note_form": note_form if note_form is not None else PatientNoteForm(),
+        "note_modal_open": note_modal_open,
+    }
+    if selected_appointment:
+        context.update(_record_tab_context(nurse, selected_appointment))
+    return context
+
+
+class NurseBaseView(NurseRequiredMixin, TemplateView):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["nurse"] = _nurse_for_user(self.request.user)
+        context["today"] = timezone.localdate()
+        return context
+
+
+class NurseWorkspaceView(NurseBaseView):
+    template_name = "nurse/dashboard.html"
+    section = "check-in"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        nurse = context["nurse"]
+        today = context["today"]
+        appointments = (
+            Appointment.objects.filter(
+                doctor__hospital_id=nurse.hospital_id,
+                appointment_date__gte=today,
+            )
+            .select_related("doctor", "doctor__user", "user")
+            .order_by("appointment_date", "appointment_time")
+        )
+        context.update(
+            {
+                "appointments": appointments,
+                "section": self.section,
+            }
+        )
+        return context
+
+
+class CheckInView(NurseBaseView):
+    template_name = "nurse/check_in.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(_check_in_context(context["nurse"]))
+        context["section"] = "check-in"
+        return context
+
+
+class VitalsView(NurseBaseView):
+    template_name = "nurse/vitals.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(_vitals_context(context["nurse"], self.request.GET.get("appointment")))
+        context["section"] = "vitals"
+        return context
+
+    def post(self, request, *args, **kwargs):
+        nurse = _nurse_for_user(request.user)
+        appointment_id = request.POST.get("appointment") or request.GET.get("appointment")
+        if not appointment_id:
+            messages.error(request, "Select an arrived appointment before recording vitals.")
+            return redirect("nurse:vitals")
+
+        appointment = _arrived_appointment_for_nurse(
+            nurse,
+            appointment_id,
+            today=timezone.localdate(),
+        )
+        form = VitalSignForm(request.POST)
+        if not form.is_valid():
+            context = _vitals_context(nurse, appointment.pk, form)
+            context["section"] = "vitals"
+            return render(request, self.template_name, context, status=400)
+
+        vital = form.save(commit=False)
+        vital.appointment = appointment
+        vital.recorded_by = nurse
+        vital.patient = _patient_for_appointment(appointment)
+        vital.save()
+        messages.success(request, "Vitals saved for this appointment.")
+        return redirect(f"{reverse('nurse:vitals')}?appointment={appointment.pk}")
+
+
+class RecordsView(NurseBaseView):
+    template_name = "nurse/records.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            _records_context(
+                context["nurse"],
+                self.request.GET.get("appointment"),
+                self.request.GET.get("tab", "history"),
+            )
+        )
+        context["section"] = "records"
+        return context
+
+
+class RecordTabPartialView(NurseRequiredMixin, View):
+    def get(self, request, appointment_id, tab):
+        template_name = RECORD_TABS.get(tab)
+        if template_name is None:
+            raise Http404("Unknown patient record tab.")
+
+        nurse = _nurse_for_user(request.user)
+        appointment = _arrived_appointment_for_nurse(nurse, appointment_id)
+        return render(
+            request,
+            template_name,
+            _record_tab_context(nurse, appointment),
+        )
+
+
+class PatientNoteCreateView(NurseRequiredMixin, View):
+    def post(self, request, appointment_id):
+        nurse = _nurse_for_user(request.user)
+        appointment = _arrived_appointment_for_nurse(nurse, appointment_id)
+        form = PatientNoteForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Please correct the note and try again.")
+            return render(
+                request,
+                "nurse/records.html",
+                _records_context(
+                    nurse,
+                    appointment.pk,
+                    tab="notes",
+                    note_form=form,
+                    note_modal_open=True,
+                ),
+                status=400,
+            )
+
+        note = form.save(commit=False)
+        note.patient = _patient_for_appointment(appointment)
+        note.appointment = appointment
+        note.author = nurse
+        note.save()
+        messages.success(request, "Patient note saved.")
+        return redirect(
+            f"{reverse('nurse:records')}?appointment={appointment.pk}&tab=notes"
+        )
+
+
+class AppointmentsView(NurseBaseView):
+    template_name = "nurse/appointments.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        nurse = context["nurse"]
+        today = context["today"]
+        tab = self.request.GET.get("tab", "today")
+        if tab not in {"today", "upcoming", "completed"}:
+            tab = "today"
+
+        appointments = Appointment.objects.filter(
+            doctor__hospital_id=nurse.hospital_id,
+        )
+        if tab == "today":
+            appointments = appointments.filter(appointment_date=today)
+        elif tab == "upcoming":
+            appointments = appointments.filter(
+                appointment_date__gt=today,
+                status__in=(
+                    Appointment.Status.PENDING,
+                    Appointment.Status.CONFIRMED,
+                    Appointment.Status.ARRIVED,
+                ),
+            )
+        else:
+            appointments = appointments.filter(status=Appointment.Status.COMPLETED)
+
+        context.update(
+            {
+                "appointments": appointments.select_related(
+                    "doctor",
+                    "doctor__user",
+                    "user",
+                )
+                .prefetch_related(
+                    Prefetch(
+                        "vitals",
+                        queryset=VitalSign.objects.order_by("-created_at", "-pk")[:1],
+                        to_attr="latest_vitals",
+                    )
+                )
+                .order_by("appointment_date", "appointment_time", "pk"),
+                "tab": tab,
+                "section": "appointments",
+            }
+        )
+        return context
+
+
+class CheckInAppointmentView(NurseRequiredMixin, View):
+    def post(self, request, appointment_id):
+        nurse = _nurse_for_user(request.user)
+        today = timezone.localdate()
+        with transaction.atomic():
+            appointment = get_object_or_404(
+                Appointment.objects.select_for_update(),
+                pk=appointment_id,
+                doctor__hospital_id=nurse.hospital_id,
+                appointment_date=today,
+            )
+            if appointment.status not in (
+                Appointment.Status.PENDING,
+                Appointment.Status.CONFIRMED,
+            ):
+                message = "This appointment cannot be checked in from its current status."
+                messages.error(request, message)
+                return JsonResponse({"error": message}, status=409)
+
+            arrival_time = timezone.now()
+            appointment.status = Appointment.Status.ARRIVED
+            appointment.arrival_time = arrival_time
+            appointment.save(update_fields=("status", "arrival_time"))
+
+        message = f"{appointment.display_name} has been checked in."
+        messages.success(request, message)
+        return JsonResponse(
+            {
+                "status": appointment.status,
+                "status_display": appointment.get_status_display(),
+                "arrival_time": timezone.localtime(arrival_time).strftime("%I:%M %p").lstrip("0"),
+                "message": message,
+            }
+        )
+
+
+class WalkInCreateView(NurseRequiredMixin, View):
+    def post(self, request):
+        nurse = _nurse_for_user(request.user)
+        form = WalkInAppointmentForm(request.POST, request.FILES, nurse=nurse)
+        if not form.is_valid():
+            messages.error(request, "Please correct the walk-in details and try again.")
+            return render(
+                request,
+                "nurse/check_in.html",
+                _check_in_context(nurse, walk_in_form=form),
+                status=400,
+            )
+
+        first_name, middle_name, last_name, suffix = form.patient_name_parts
+        doctor = form.cleaned_data["doctor"]
+        with transaction.atomic():
+            Appointment.objects.create(
+                user=None,
+                doctor=doctor,
+                doctor_name=str(doctor),
+                hospital_name=doctor.hospital.name,
+                specialization=doctor.specialization,
+                appointment_date=timezone.localdate(),
+                last_name=last_name,
+                first_name=first_name,
+                middle_name=middle_name,
+                suffix=suffix,
+                birthdate=form.cleaned_data["birthdate"],
+                gender=form.cleaned_data["gender"],
+                email=form.cleaned_data["email"],
+                contact_number=form.cleaned_data["contact_number"],
+                region=form.cleaned_data["region"],
+                province=form.cleaned_data["province"],
+                municipality=form.cleaned_data["municipality"],
+                barangay=form.cleaned_data["barangay"],
+                valid_id=form.cleaned_data["valid_id"],
+                status=Appointment.Status.ARRIVED,
+                arrival_time=timezone.now(),
+                is_walk_in=True,
+            )
+
+        messages.success(request, "Walk-in patient checked in successfully.")
+        return redirect("nurse:check_in")
+
+
+class NurseDashboardRedirectView(NurseRequiredMixin, RedirectView):
+    url = reverse_lazy("nurse:check_in")

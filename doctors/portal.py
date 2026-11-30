@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.forms import modelformset_factory
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from appointments.models import Appointment
 from files.models import MedicalFile
+from nurse.models import VitalSign
 
 from .forms import AvailabilityForm
 from .models import Availability, Doctor
@@ -79,7 +80,13 @@ def doctor_dashboard(request):
             appointments = appointments.filter(appointment_date__lt=today)
         context.update({
             "appointment_view": appointment_view,
-            "appointments": appointments.order_by("appointment_date", "appointment_time"),
+            "appointments": appointments.prefetch_related(
+                Prefetch(
+                    "vitals",
+                    queryset=VitalSign.objects.order_by("-created_at", "-pk")[:1],
+                    to_attr="latest_vitals",
+                )
+            ).order_by("appointment_date", "appointment_time"),
         })
     elif section == "queue":
         context["queue"] = _queue_appointments(doctor).order_by(

@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from appointments.models import Appointment
 from hospitals.models import Hospital
+from nurse.models import VitalSign
 from .models import Availability, Doctor
 
 
@@ -38,7 +39,7 @@ class DoctorListTests(TestCase):
         self.assertContains(response, reverse("doctors:profile", args=[doctor.pk]))
         self.assertContains(
             response,
-            f'href="{reverse("home:home")}?doctor={doctor.pk}"',
+            reverse("appointments:doctor", args=[doctor.pk]),
         )
         self.assertContains(response, reverse("doctors:list"))
         self.assertContains(response, 'aria-current="page"', count=1)
@@ -424,6 +425,36 @@ class DoctorPortalTests(TestCase):
             {"section": "appointments"},
         )
         self.assertContains(appointments_response, "Taylor Patient")
+
+    def test_doctor_appointment_details_show_latest_vitals(self):
+        appointment = self.create_appointment(
+            doctor=self.doctor,
+            doctor_name="Dr. Morgan Lee",
+        )
+        VitalSign.objects.create(
+            appointment=appointment,
+            temperature="36.50",
+            blood_pressure="120/80",
+            pulse_rate=70,
+            oxygen=98,
+        )
+        VitalSign.objects.create(
+            appointment=appointment,
+            temperature="37.25",
+            blood_pressure="118/78",
+            pulse_rate=72,
+            oxygen=99,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "appointments"},
+        )
+
+        self.assertContains(response, "Latest vitals")
+        self.assertContains(response, "37.25")
+        self.assertContains(response, "118/78")
 
     def test_doctor_queue_only_shows_matching_hospital_and_specialty_requests(self):
         self.create_appointment()

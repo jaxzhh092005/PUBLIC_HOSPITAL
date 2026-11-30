@@ -5,25 +5,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if section == "appointments" %}Appointments{% elif section == "records" %}Patient records{% elif section == "queue" %}Consult queue{% else %}Availability{% endif %} · Doctor workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'doctors/css/portal.css' %}">
 </head>
 <body>
-  <header class="portal-header">
+  <header class="navbar portal-header">
     <a class="portal-brand" href="{% url 'doctor-dashboard' %}" aria-label="Doctor workspace home">
       <img src="{% static 'images/logo.png' %}" alt="">
       <span>DOCTOR<br><strong>WORKSPACE</strong></span>
     </a>
-    <nav class="portal-nav" aria-label="Doctor workspace">
-      <a href="{% url 'doctor-dashboard' %}?section=appointments" {% if section == "appointments" %}aria-current="page"{% endif %}>Appointments</a>
-      <a href="{% url 'doctor-dashboard' %}?section=records" {% if section == "records" %}aria-current="page"{% endif %}>Records</a>
-      <a href="{% url 'doctor-dashboard' %}?section=queue" {% if section == "queue" %}aria-current="page"{% endif %}>Queue</a>
-      <a href="{% url 'doctor-dashboard' %}?section=availability" {% if section == "availability" %}aria-current="page"{% endif %}>Availability</a>
+    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false"
+            onclick="const l=document.getElementById('navLinks');const o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">
+      <i class="bi bi-list"></i>
+    </button>
+    <nav class="nav-links portal-nav" id="navLinks" aria-label="Doctor workspace">
+      <a href="{% url 'doctor-dashboard' %}?section=appointments" {% if section == "appointments" %}class="active" aria-current="page"{% endif %}>Appointments</a>
+      <a href="{% url 'doctor-dashboard' %}?section=records" {% if section == "records" %}class="active" aria-current="page"{% endif %}>Records</a>
+      <a href="{% url 'doctor-dashboard' %}?section=queue" {% if section == "queue" %}class="active" aria-current="page"{% endif %}>Queue</a>
+      <a href="{% url 'doctor-dashboard' %}?section=availability" {% if section == "availability" %}class="active" aria-current="page"{% endif %}>Availability</a>
+      <div class="portal-user">
+        <span class="doctor-avatar">{{ doctor.user.first_name|default:doctor.user.username|slice:":1"|upper }}</span>
+        <span class="doctor-user-name">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</span>
+        <a class="logout-button" href="{% url 'signin:logout' %}" aria-label="Log out">↗</a>
+      </div>
     </nav>
-    <div class="portal-user">
-      <span class="doctor-avatar">{{ doctor.user.first_name|default:doctor.user.username|slice:":1"|upper }}</span>
-      <span class="doctor-user-name">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</span>
-      <a class="logout-button" href="{% url 'signin:logout' %}" aria-label="Log out">↗</a>
-    </div>
   </header>
 
   <main class="portal-main">
@@ -63,6 +72,21 @@
                           <span>{{ appointment.contact_number }}</span>
                           <span>{{ appointment.barangay }}, {{ appointment.municipality }}</span>
                           <span>Appointment date: {{ appointment.appointment_date|date:"M j, Y" }}</span>
+                          {% with latest_vital=appointment.latest_vitals|first %}
+                            {% if latest_vital %}
+                              <strong>Latest vitals</strong>
+                              <span>Blood pressure: {{ latest_vital.blood_pressure }} mmHg</span>
+                              <span>Heart rate: {{ latest_vital.pulse_rate }} bpm</span>
+                              <span>Temperature: {{ latest_vital.temperature }} °C</span>
+                              <span>Oxygen saturation: {{ latest_vital.oxygen }}%</span>
+                              {% if latest_vital.weight %}<span>Weight: {{ latest_vital.weight }} kg</span>{% endif %}
+                              {% if latest_vital.height %}<span>Height: {{ latest_vital.height }} cm</span>{% endif %}
+                              {% if latest_vital.notes %}<span>Notes: {{ latest_vital.notes }}</span>{% endif %}
+                              <span>Recorded: {{ latest_vital.created_at|date:"M j, Y, g:i A" }}</span>
+                            {% else %}
+                              <span>No vitals recorded yet.</span>
+                            {% endif %}
+                          {% endwith %}
                         </div>
                       </details>
                     </td>
