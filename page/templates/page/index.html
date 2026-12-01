@@ -25,7 +25,7 @@
         {% if request.user.role == "DOCTOR" %}
           <a class="btn" href="{% url 'doctor-dashboard' %}">DOCTOR DASHBOARD</a>
         {% elif request.user.role == "NURSE" %}
-          <a class="btn" href="{% url 'nurse:check_in' %}">NURSE DASHBOARD</a>
+          <a class="btn" href="{% url 'nurse:check_in' %}">NURSE WORKSPACE</a>
         {% else %}
           <a class="btn" href="{% url 'home:home' %}">HOME</a>
         {% endif %}

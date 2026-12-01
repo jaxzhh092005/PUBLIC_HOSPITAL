@@ -2,13 +2,13 @@
 {% load static %}
 
 {% block title %}Nurse Workspace | Public Hospital{% endblock %}
-{% block body_class %}nurse-page{% endblock %}
+{% block body_class %}nurse-page{% if request.resolver_match.url_name == 'records' %} nurse-records-page{% elif request.resolver_match.url_name == 'vitals' %} nurse-vitals-page{% elif request.resolver_match.url_name == 'check_in' %} nurse-checkin-page{% endif %}{% endblock %}
 
 {% block extra_css %}
   {{ block.super }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   <link rel="stylesheet" href="{% static 'nurse/css/dashboard.css' %}">
 {% endblock %}
@@ -17,6 +17,7 @@
   <header class="nurse-navbar">
     <a href="{% url 'landing' %}" class="nurse-brand" aria-label="Public Hospital home">
       <img src="{% static 'images/logo.png' %}" alt="Public Hospital logo">
+      <span>NURSE<br><strong>WORKSPACE</strong></span>
     </a>
 
     <button class="nurse-nav-toggle" type="button" aria-label="Toggle nurse navigation"
@@ -50,10 +51,13 @@
             APPOINTMENTS
           </a>
         </li>
-        <li>
-          <a href="{% url 'accounts:detail' %}" class="nurse-settings" aria-label="Settings">
-            <i class="bi bi-gear" aria-hidden="true"></i>
-          </a>
+        <li class="nurse-user">
+          <span class="nurse-avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</span>
+          <span class="nurse-user-name">RN. {{ request.user.get_full_name|default:request.user.username }}</span>
+          <form method="post" action="{% url 'signin:logout' %}">
+            {% csrf_token %}
+            <button class="nurse-logout" type="submit" aria-label="Log out">↗</button>
+          </form>
         </li>
       </ul>
     </nav>
@@ -63,12 +67,15 @@
 {% block content %}
   <div class="nurse-shell">
     <section class="nurse-hero" aria-labelledby="nurse-hero-title">
-      <p class="nurse-hero-label">NURSE WORKSPACE</p>
-      <h1 id="nurse-hero-title">{% block nurse_hero_title %}NURSE DASHBOARD{% endblock %}</h1>
-      <p>{% block nurse_hero_subtitle %}Care coordination at your hospital{% endblock %}</p>
+      <div class="nurse-hero-copy">
+        <p class="nurse-hero-label">NURSE WORKSPACE</p>
+        <h1 id="nurse-hero-title">{% block nurse_hero_title %}NURSE WORKSPACE{% endblock %}</h1>
+        <p>{% block nurse_hero_subtitle %}Care coordination at your hospital{% endblock %}</p>
+      </div>
+      <span class="nurse-hero-date">{% now "l, F j" %}</span>
     </section>
 
-    <section class="nurse-card">
+    <section class="nurse-card{% if request.resolver_match.url_name == 'appointments' %} nurse-appointments-card{% elif request.resolver_match.url_name == 'records' %} nurse-records-workspace{% elif request.resolver_match.url_name == 'vitals' %} nurse-vitals-workspace{% elif request.resolver_match.url_name == 'check_in' %} nurse-checkin-workspace{% endif %}">
       {% block nurse_content %}{% endblock %}
     </section>
   </div>

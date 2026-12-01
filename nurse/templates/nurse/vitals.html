@@ -41,10 +41,9 @@
       {% if selected_appointment %}
         <div class="nurse-card-heading">
           <div>
-            <p class="nurse-eyebrow">PATIENT MEASUREMENTS</p>
             <h2 id="vitals-form-title">{{ selected_appointment.display_name }}</h2>
+            <p class="patient-age-id">AGE | {{ patient_age|default_if_none:"—" }} | {{ patient_id_label }}</p>
           </div>
-          <span class="nurse-badge badge-active">Arrived</span>
         </div>
 
         <form class="vitals-form" method="post" action="{% url 'nurse:vitals' %}">
@@ -65,8 +64,8 @@
           </div>
 
           <div class="nurse-dialog-actions vitals-form-actions">
-            <a class="pill-btn" href="{% url 'nurse:check_in' %}">CANCEL</a>
             <button class="pill-btn pill-btn--primary" type="submit">SAVE</button>
+            <a class="pill-btn" href="{% url 'nurse:check_in' %}">CANCEL</a>
           </div>
         </form>
       {% else %}

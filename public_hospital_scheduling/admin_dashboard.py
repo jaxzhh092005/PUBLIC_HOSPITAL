@@ -22,6 +22,7 @@ from doctors.forms import AdminAvailabilityForm
 from doctors.models import Availability, Doctor
 from files.models import MedicalFile
 from hospitals.models import Hospital
+from nurse.models import Nurse
 from patients.models import Patient
 
 
@@ -183,6 +184,11 @@ class AccountCreateForm(forms.Form):
     first_name = forms.CharField(max_length=150, required=False)
     last_name = forms.CharField(max_length=150, required=False)
     role = forms.ChoiceField(choices=User.ROLE_CHOICES)
+    hospital = forms.ModelChoiceField(
+        queryset=Hospital.objects.none(),
+        required=False,
+        label="Hospital (required for nurses)",
+    )
     is_staff = forms.BooleanField(required=False, label="Staff access")
     is_active = forms.BooleanField(required=False, initial=True, label="Active account")
     password = forms.CharField(widget=forms.PasswordInput)
@@ -190,6 +196,10 @@ class AccountCreateForm(forms.Form):
         label="Confirm password",
         widget=forms.PasswordInput,
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hospital"].queryset = Hospital.objects.order_by("name")
 
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
@@ -205,6 +215,8 @@ class AccountCreateForm(forms.Form):
 
     def clean(self):
         cleaned_data = super().clean()
+        if cleaned_data.get("role") == "NURSE" and not cleaned_data.get("hospital"):
+            self.add_error("hospital", "Select the hospital this nurse belongs to.")
         password = cleaned_data.get("password")
         password_confirm = cleaned_data.get("password_confirm")
         if password and password_confirm and password != password_confirm:
@@ -236,10 +248,18 @@ class AccountCreateForm(forms.Form):
             password=self.cleaned_data["password"],
         )
         Profile.objects.get_or_create(user=user)
+        if user.role == "NURSE":
+            Nurse.objects.create(user=user, hospital=self.cleaned_data["hospital"])
         return user
 
 
 class AccountUpdateForm(forms.ModelForm):
+    hospital = forms.ModelChoiceField(
+        queryset=Hospital.objects.none(),
+        required=False,
+        label="Hospital (required for nurses)",
+    )
+
     class Meta:
         model = User
         fields = (
@@ -251,6 +271,28 @@ class AccountUpdateForm(forms.ModelForm):
             "is_staff",
             "is_active",
         )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hospital"].queryset = Hospital.objects.order_by("name")
+        nurse = Nurse.objects.filter(user=self.instance).first()
+        if nurse:
+            self.initial["hospital"] = nurse.hospital_id
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("role") == "NURSE" and not cleaned_data.get("hospital"):
+            self.add_error("hospital", "Select the hospital this nurse belongs to.")
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        if commit and user.role == "NURSE":
+            Nurse.objects.update_or_create(
+                user=user,
+                defaults={"hospital": self.cleaned_data["hospital"]},
+            )
+        return user
 
     def clean_username(self):
         username = self.cleaned_data["username"].strip()

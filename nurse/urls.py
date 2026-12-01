@@ -4,6 +4,7 @@ from .views import (
     AppointmentsView,
     CheckInAppointmentView,
     CheckInView,
+    NurseDashboardRedirectView,
     PatientNoteCreateView,
     RecordTabPartialView,
     RecordsView,
@@ -14,6 +15,7 @@ from .views import (
 app_name = "nurse"
 
 urlpatterns = [
+    path("dashboard/", NurseDashboardRedirectView.as_view(), name="dashboard"),
     path("check-in/", CheckInView.as_view(), name="check_in"),
     path(
         "check-in/<int:appointment_id>/",

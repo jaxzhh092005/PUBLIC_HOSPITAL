@@ -31,20 +31,51 @@ def _nurse_for_user(user):
     )
 
 
-def _todays_appointments(nurse, today):
+def _appointment_search_filter(query):
+    return (
+        Q(first_name__icontains=query)
+        | Q(middle_name__icontains=query)
+        | Q(last_name__icontains=query)
+        | Q(email__icontains=query)
+        | Q(contact_number__icontains=query)
+        | Q(specialization__icontains=query)
+        | Q(doctor_name__icontains=query)
+        | Q(status__icontains=query)
+        | Q(user__first_name__icontains=query)
+        | Q(user__last_name__icontains=query)
+        | Q(user__username__icontains=query)
+        | Q(doctor__user__first_name__icontains=query)
+        | Q(doctor__user__last_name__icontains=query)
+        | Q(doctor__user__username__icontains=query)
+    )
+
+
+def _nurse_hospital_appointment_filter(nurse, *, prefix=""):
+    return (
+        Q(**{f"{prefix}doctor__hospital_id": nurse.hospital_id})
+        | Q(
+            **{
+                f"{prefix}doctor__isnull": True,
+                f"{prefix}hospital_name__iexact": nurse.hospital.name,
+            }
+        )
+    )
+
+
+def _check_in_appointments(nurse, today):
     return (
         Appointment.objects.filter(
-            doctor__hospital_id=nurse.hospital_id,
-            appointment_date=today,
+            _nurse_hospital_appointment_filter(nurse),
         )
+        .filter(Q(appointment_date=today) | Q(status=Appointment.Status.CONFIRMED))
         .select_related("doctor", "doctor__user", "user")
-        .order_by("appointment_time", "pk")
+        .order_by("appointment_date", "appointment_time", "pk")
     )
 
 
 def _arrived_appointments(nurse, *, today=None):
     appointments = Appointment.objects.filter(
-        doctor__hospital_id=nurse.hospital_id,
+        _nurse_hospital_appointment_filter(nurse),
         status=Appointment.Status.ARRIVED,
     )
     if today is not None:
@@ -77,12 +108,16 @@ def _patient_age(birthdate, today):
     )
 
 
-def _check_in_context(nurse, walk_in_form=None):
+def _check_in_context(nurse, walk_in_form=None, search=""):
     today = timezone.localdate()
+    appointments = _check_in_appointments(nurse, today)
+    if search:
+        appointments = appointments.filter(_appointment_search_filter(search))
     return {
         "nurse": nurse,
         "today": today,
-        "appointments": _todays_appointments(nurse, today),
+        "appointments": appointments,
+        "search": search,
         "walk_in_form": (
             walk_in_form
             if walk_in_form is not None
@@ -99,11 +134,23 @@ def _vitals_context(nurse, appointment_id=None, vital_form=None):
         if appointment_id
         else appointments.first()
     )
+    patient = _patient_for_appointment(selected_appointment) if selected_appointment else None
+    birthdate = (
+        patient.birthdate
+        if patient
+        else selected_appointment.birthdate if selected_appointment else None
+    )
     return {
         "nurse": nurse,
         "today": today,
         "arrived_appointments": appointments,
         "selected_appointment": selected_appointment,
+        "patient_age": _patient_age(birthdate, today),
+        "patient_id_label": (
+            str(patient.pk)
+            if patient
+            else f"Visit {selected_appointment.pk}" if selected_appointment else ""
+        ),
         "vital_form": vital_form if vital_form is not None else VitalSignForm(),
     }
 
@@ -112,10 +159,17 @@ def _record_tab_context(nurse, appointment):
     patient = _patient_for_appointment(appointment)
 
     if appointment.user_id:
+        hospital_appointment_filter = _nurse_hospital_appointment_filter(
+            nurse,
+            prefix="appointment__",
+        )
         history = Appointment.objects.filter(
             user_id=appointment.user_id,
-            doctor__hospital_id=nurse.hospital_id,
-        ).select_related("doctor", "doctor__user", "user").order_by(
+        ).filter(_nurse_hospital_appointment_filter(nurse)).select_related(
+            "doctor",
+            "doctor__user",
+            "user",
+        ).order_by(
             "-appointment_date",
             "-appointment_time",
         )
@@ -123,15 +177,13 @@ def _record_tab_context(nurse, appointment):
             Q(appointment_id=appointment.pk)
             | Q(
                 appointment__user_id=appointment.user_id,
-                appointment__doctor__hospital_id=nurse.hospital_id,
-            )
+            ) & hospital_appointment_filter
         )
         note_filter = (
             Q(appointment_id=appointment.pk)
             | Q(
                 appointment__user_id=appointment.user_id,
-                appointment__doctor__hospital_id=nurse.hospital_id,
-            )
+            ) & hospital_appointment_filter
         )
         if patient:
             vital_filter |= Q(
@@ -231,31 +283,15 @@ def _records_context(
 class NurseBaseView(NurseRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["nurse"] = _nurse_for_user(self.request.user)
-        context["today"] = timezone.localdate()
-        return context
-
-
-class NurseWorkspaceView(NurseBaseView):
-    template_name = "nurse/dashboard.html"
-    section = "check-in"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        nurse = context["nurse"]
-        today = context["today"]
-        appointments = (
-            Appointment.objects.filter(
-                doctor__hospital_id=nurse.hospital_id,
-                appointment_date__gte=today,
-            )
-            .select_related("doctor", "doctor__user", "user")
-            .order_by("appointment_date", "appointment_time")
-        )
+        nurse = Nurse.objects.select_related("hospital").filter(user=self.request.user).first()
         context.update(
             {
-                "appointments": appointments,
-                "section": self.section,
+                "nurse": nurse,
+                "nurse_setup_required": nurse is None,
+                "today": timezone.localdate(),
+                "appointments": Appointment.objects.none(),
+                "arrived_appointments": Appointment.objects.none(),
+                "selected_appointment": None,
             }
         )
         return context
@@ -266,8 +302,10 @@ class CheckInView(NurseBaseView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(_check_in_context(context["nurse"]))
         context["section"] = "check-in"
+        if context["nurse"] is not None:
+            search = self.request.GET.get("q", "").strip()
+            context.update(_check_in_context(context["nurse"], search=search))
         return context
 
 
@@ -276,8 +314,9 @@ class VitalsView(NurseBaseView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(_vitals_context(context["nurse"], self.request.GET.get("appointment")))
         context["section"] = "vitals"
+        if context["nurse"] is not None:
+            context.update(_vitals_context(context["nurse"], self.request.GET.get("appointment")))
         return context
 
     def post(self, request, *args, **kwargs):
@@ -312,14 +351,16 @@ class RecordsView(NurseBaseView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update(
-            _records_context(
-                context["nurse"],
-                self.request.GET.get("appointment"),
-                self.request.GET.get("tab", "history"),
-            )
-        )
         context["section"] = "records"
+        context["tab"] = self.request.GET.get("tab", "history")
+        if context["nurse"] is not None:
+            context.update(
+                _records_context(
+                    context["nurse"],
+                    self.request.GET.get("appointment"),
+                    context["tab"],
+                )
+            )
         return context
 
 
@@ -379,9 +420,12 @@ class AppointmentsView(NurseBaseView):
         tab = self.request.GET.get("tab", "today")
         if tab not in {"today", "upcoming", "completed"}:
             tab = "today"
+        context.update({"tab": tab, "section": "appointments"})
+        if nurse is None:
+            return context
 
         appointments = Appointment.objects.filter(
-            doctor__hospital_id=nurse.hospital_id,
+            _nurse_hospital_appointment_filter(nurse),
         )
         if tab == "today":
             appointments = appointments.filter(appointment_date=today)
@@ -412,8 +456,6 @@ class AppointmentsView(NurseBaseView):
                     )
                 )
                 .order_by("appointment_date", "appointment_time", "pk"),
-                "tab": tab,
-                "section": "appointments",
             }
         )
         return context
@@ -425,9 +467,10 @@ class CheckInAppointmentView(NurseRequiredMixin, View):
         today = timezone.localdate()
         with transaction.atomic():
             appointment = get_object_or_404(
-                Appointment.objects.select_for_update(),
+                Appointment.objects.select_for_update().filter(
+                    _nurse_hospital_appointment_filter(nurse)
+                ),
                 pk=appointment_id,
-                doctor__hospital_id=nurse.hospital_id,
                 appointment_date=today,
             )
             if appointment.status not in (

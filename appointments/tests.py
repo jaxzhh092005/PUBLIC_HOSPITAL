@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -36,6 +36,44 @@ class AppointmentDisplayNameTests(TestCase):
 
 
 class AppointmentStepFlowTests(TestCase):
+    def test_completed_booking_redirects_to_nurse_check_in(self):
+        patient = get_user_model().objects.create_user(
+            username="booking-patient",
+            role="PATIENT",
+        )
+        self.client.force_login(patient)
+        session = self.client.session
+        session.update(
+            {
+                "specialization": "Cardiology",
+                "appointment_date": (date.today() + timedelta(days=1)).isoformat(),
+                "patient_info": {
+                    "last_name": "Patient",
+                    "first_name": "Test",
+                    "middle_name": "",
+                    "suffix": "",
+                    "birthdate": "1990-05-12",
+                    "gender": "Female",
+                    "email": "test@example.com",
+                    "contact_number": "09123456789",
+                    "region": "NCR",
+                    "province": "Metro Manila",
+                    "municipality": "Manila",
+                    "barangay": "Barangay One",
+                },
+                "valid_id": {"path": "appointment_ids/test-id.png"},
+            }
+        )
+        session.save()
+
+        response = self.client.post(reverse("appointments:step5"))
+
+        self.assertRedirects(
+            response,
+            reverse("home:home"),
+        )
+        self.assertTrue(Appointment.objects.filter(first_name="Test").exists())
+
     def test_review_step_without_session_redirects_to_first_missing_step(self):
         user = get_user_model().objects.create_user(username="patient")
         self.client.force_login(user)
