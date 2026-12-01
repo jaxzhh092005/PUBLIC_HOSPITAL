@@ -738,7 +738,6 @@ body.nurse-page {
 .nurse-feedback { display: none; margin: 0 0 1rem; color: var(--teal-dark); font-weight: 600; }
 .nurse-feedback--visible { display: block; }
 .nurse-feedback--error { color: #a33030; }
-
 .pill-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1192,50 +1191,264 @@ body.nurse-page {
 }
 
 .nurse-page .page-main {
-  padding: clamp(.85rem, 2vw, 1.4rem) clamp(1rem, 3vw, 2rem);
+  padding: 30px 0 40px;
 }
 
 .nurse-page .nurse-navbar {
-  min-height: 54px;
+  min-height: 68px;
   gap: .9rem;
-  padding: .25rem clamp(1rem, 3vw, 2rem);
+  padding: .75rem 2rem;
 }
 
-.nurse-page .nurse-brand img { height: 34px; }
-.nurse-page .nurse-nav { margin-left: auto; }
-.nurse-page .nurse-nav-links { gap: clamp(.7rem, 1.7vw, 1.35rem); }
-.nurse-page .nurse-nav-links a {
-  min-height: 32px;
-  font-size: .76rem;
+.nurse-page .nurse-brand {
+  display: flex;
+  flex: 0 0 190px;
+  align-items: center;
+  gap: 9px;
+  color: #64736f;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.nurse-page .nurse-brand img { width: 36px; height: 36px; }
+.nurse-page .nurse-brand strong {
+  color: var(--teal-dark);
+  font-size: 10px;
+  font-weight: 700;
   letter-spacing: .04em;
+}
+.nurse-page .nurse-nav { margin-left: auto; }
+.nurse-page .nurse-nav-links { gap: 1.75rem; }
+.nurse-page .nurse-nav-links a {
+  min-height: 28px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
 .nurse-page .nurse-nav-links a.nurse-settings { width: 32px; font-size: 1rem; }
 .nurse-page .nurse-logout-button { min-height: 32px; font-size: .74rem; }
 .nurse-page .nurse-nav-toggle { width: 34px; height: 34px; font-size: 1.15rem; }
+.nurse-page .nurse-user {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+}
+.nurse-page .nurse-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e0f3ef;
+  color: #087c71;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+}
+.nurse-page .nurse-user-name {
+  max-width: 135px;
+  overflow: hidden;
+  color: #536661;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nurse-page .nurse-user form { display: flex; margin: 0; }
+.nurse-page .nurse-user .nurse-logout {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font: 400 1.1rem "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-user .nurse-logout:hover { background: var(--mint); color: var(--teal-dark); }
 
-.nurse-page .nurse-shell { width: min(100%, 1080px); }
+.nurse-page .nurse-shell {
+  width: min(1050px, calc(100% - 44px));
+  margin: 0 auto;
+}
 .nurse-page .nurse-hero {
-  min-height: 42px;
-  margin-bottom: .4rem;
-  padding: .35rem .7rem;
-  border-radius: 8px;
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 17px;
+  padding: 14px 23px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #008f83;
+  color: #fff;
+  box-shadow: 0 6px 16px #008f831e;
 }
 .nurse-page .nurse-hero-label { display: none; }
 .nurse-page .nurse-hero h1 {
-  margin: 0;
-  font-size: clamp(1.05rem, 2vw, 1.35rem);
-  line-height: 1.05;
+  margin: 0 0 3px;
+  color: #fff;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .015em;
+  line-height: normal;
+  text-transform: uppercase;
 }
-.nurse-page .nurse-hero > p:last-child {
-  margin: .12rem 0 0;
-  font-size: .72rem;
-  line-height: 1.15;
+.nurse-page .nurse-hero-copy > p:last-child {
+  margin: 0;
+  color: #d3f0eb;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+}
+.nurse-page .nurse-hero-date {
+  color: #e3f6f2;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .nurse-page .nurse-card {
   margin: 0;
   padding: clamp(.65rem, 1.5vw, 1rem);
   border-radius: 10px;
   box-shadow: 0 3px 12px rgba(20, 56, 49, .14);
+}
+.nurse-page .nurse-appointments-card {
+  padding: 0;
+  border: 1px solid #e9eeec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 15px #1f393508;
+}
+.nurse-page .nurse-appointments-card .nurse-appointment-tabs {
+  width: auto;
+  gap: 7px;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 16px 19px 13px;
+  border-bottom: 1px solid #edf1f0;
+  border-radius: 0;
+  background: transparent;
+  line-height: normal;
+}
+.nurse-page .nurse-appointments-card .nurse-appointment-tabs a {
+  min-height: 0;
+  padding: 7px 12px;
+  border: 1px solid #b7dcd6;
+  border-radius: 999px;
+  color: #427a73;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: normal;
+}
+.nurse-page .nurse-appointments-card .nurse-appointment-tabs a:hover,
+.nurse-page .nurse-appointments-card .nurse-appointment-tabs a.active {
+  border-color: #008f83;
+  background: #008f83;
+  color: #fff;
+}
+.nurse-page .nurse-appointments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Barlow", system-ui, sans-serif;
+  line-height: normal;
+  text-align: left;
+}
+.nurse-page .nurse-appointments-table th {
+  padding: 12px 17px;
+  border-bottom: 1px solid #e9eeec;
+  color: #899591;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nurse-page .nurse-appointments-table td {
+  padding: 11px 17px;
+  border-bottom: 1px solid #edf1ef;
+  color: #687874;
+  font-size: 10px;
+  vertical-align: middle;
+}
+.nurse-page .nurse-appointments-table tbody tr:last-child td { border-bottom: 0; }
+.nurse-page .nurse-appointments-table td:first-child {
+  color: #415651;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nurse-page .nurse-appointments-table td strong {
+  display: block;
+  color: #344a45;
+  font-size: 10px;
+  font-weight: 650;
+}
+.nurse-page .nurse-appointments-table .pill-btn {
+  min-height: 29px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #008f83;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: normal;
+}
+.nurse-page .nurse-appointments-table .nurse-badge {
+  min-height: 0;
+  padding: 4px 8px;
+  font-size: 8px;
+  font-weight: 700;
+}
+.nurse-page .nurse-appointments-empty {
+  display: grid;
+  justify-items: center;
+  padding: 50px 20px;
+  text-align: center;
+  line-height: normal;
+}
+.nurse-page .nurse-appointments-empty-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  margin-bottom: 11px;
+  border-radius: 50%;
+  background: #e5f5f1;
+  font-family: "Barlow", system-ui, sans-serif;
+  color: #008f83;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: normal;
+}
+.nurse-page .nurse-appointments-empty h2 {
+  margin: 0 0 5px;
+  color: #455954;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: normal;
+}
+.nurse-page .nurse-appointments-empty p {
+  margin: 0;
+  color: #929e9a;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: normal;
 }
 .nurse-page .nurse-card-heading { gap: .65rem; margin-bottom: .65rem; }
 .nurse-page .checkin-heading {
@@ -1373,6 +1586,12 @@ body.nurse-page {
 @media (max-width: 860px) {
   .nurse-page .nurse-navbar { gap: .55rem; }
   .nurse-page .nurse-nav-links { padding: .45rem 1rem .7rem; }
+  .nurse-page .nurse-user { padding-top: .35rem; }
+}
+
+@media (max-width: 800px) {
+  .nurse-page .page-main { padding: 20px 0 40px; }
+  .nurse-page .nurse-shell { width: calc(100% - 28px); }
 }
 
 @media (max-width: 720px) {
@@ -1397,11 +1616,19 @@ body.nurse-page {
 }
 
 @media (max-width: 560px) {
-  .nurse-page .page-main { padding: .8rem .75rem; }
-  .nurse-page .nurse-navbar { min-height: 50px; padding: .25rem .75rem; }
-  .nurse-page .nurse-brand img { height: 30px; max-width: 34vw; }
+  .nurse-page .page-main { padding: 20px 0 40px; }
+  .nurse-page .nurse-navbar { min-height: 68px; padding: .75rem 2rem; }
+  .nurse-page .nurse-shell { width: calc(100% - 20px); }
+  .nurse-page .nurse-brand { flex-basis: auto; }
+  .nurse-page .nurse-brand img { width: 36px; height: 36px; max-width: 34vw; }
+  .nurse-page .nurse-user-name { max-width: 135px; }
   .nurse-page .nurse-logout-button { min-height: 30px; padding: 0 .15rem; font-size: .68rem; }
-  .nurse-page .nurse-hero { min-height: 42px; margin-bottom: .35rem; }
+  .nurse-page .nurse-hero {
+    min-height: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
   .nurse-page .nurse-toolbar { align-items: stretch; }
   .nurse-page .nurse-search-field { width: 100%; }
   .nurse-page .nurse-result-count { align-self: flex-end; }
@@ -1429,4 +1656,632 @@ body.nurse-page {
   .nurse-page .vitals-form-grid { grid-template-columns: 1fr; }
   .nurse-page .vitals-form-grid .nurse-field:last-child { grid-column: auto; }
   .nurse-page .records-detail-heading { flex-direction: column; }
+}
+
+body.nurse-page.nurse-records-page { background: #f7f9f8; }
+.nurse-page .nurse-records-workspace {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nurse-page .nurse-records-workspace .records-workspace-grid {
+  grid-template-columns: minmax(0, .63fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: normal;
+}
+.nurse-page .nurse-records-workspace .records-patient-panel,
+.nurse-page .nurse-records-workspace .records-detail-panel {
+  min-height: 260px;
+  padding: 16px 19px;
+  border: 1px solid #e9eeec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 15px #1f393508;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-records-workspace .records-patient-panel h2 {
+  margin: 0;
+  color: #64736f;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: normal;
+}
+.nurse-page .nurse-records-workspace .records-search {
+  display: block;
+  width: 78%;
+  min-height: 0;
+  margin: 6px 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.nurse-page .nurse-records-workspace .records-search > i { display: none; }
+.nurse-page .nurse-records-workspace .records-search input {
+  width: 100%;
+  min-height: 25px;
+  padding: 4px 8px;
+  border: 1px solid #008f83;
+  border-radius: 5px;
+  background: #fff;
+  color: #263b39;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-records-workspace .records-patient-list {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.nurse-page .nurse-records-workspace .records-patient-item {
+  border-bottom: 1px solid #dfe7e5;
+}
+.nurse-page .nurse-records-workspace .records-patient-link {
+  display: grid;
+  gap: 1px;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #263b39;
+  font-family: "Barlow", system-ui, sans-serif;
+  text-decoration: none;
+  transition: color .15s ease;
+}
+.nurse-page .nurse-records-workspace .records-patient-link:hover {
+  background: transparent;
+  color: #008f83;
+}
+.nurse-page .nurse-records-workspace .records-patient-link.is-selected {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nurse-page .nurse-records-workspace .records-patient-link strong {
+  color: #344a45;
+  font-size: 10px;
+  font-weight: 600;
+}
+.nurse-page .nurse-records-workspace .records-patient-link span {
+  color: #929e9a;
+  font-size: 9px;
+}
+.nurse-page .nurse-records-workspace .records-list-empty,
+.nurse-page .nurse-records-workspace .records-no-match {
+  padding: 8px 0;
+  color: #929e9a;
+  font-size: 9px;
+}
+.nurse-page .nurse-records-workspace .records-detail-heading {
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.nurse-page .nurse-records-workspace .records-detail-heading h2 {
+  margin: 0;
+  color: #263b39;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: normal;
+}
+.nurse-page .nurse-records-workspace .patient-age-id {
+  margin-top: 1px;
+  color: #82908e;
+  font-size: 8px;
+  line-height: normal;
+  text-transform: uppercase;
+}
+.nurse-page .nurse-records-workspace .records-detail-heading .pill-btn {
+  min-height: 25px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font: 600 8px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-records-workspace .records-tabs {
+  display: flex;
+  width: auto;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 7px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid #e7eceb;
+  border-radius: 0;
+  background: transparent;
+}
+.nurse-page .nurse-records-workspace .records-tabs a {
+  min-height: 25px;
+  padding: 5px 12px;
+  border: 1px solid #b7dcd6;
+  border-radius: 999px;
+  color: #427a73;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-records-workspace .records-tabs a:hover,
+.nurse-page .nurse-records-workspace .records-tabs a.active {
+  border-color: #008f83;
+  background: #008f83;
+  color: #fff;
+}
+.nurse-page .nurse-records-workspace .record-partial,
+.nurse-page .nurse-records-workspace .records-empty-copy {
+  color: #687874;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-records-workspace .records-partial-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-records-workspace .records-partial-table th {
+  padding: 7px 5px;
+  border-bottom: 1px solid #e9eeec;
+  color: #899591;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nurse-page .nurse-records-workspace .records-partial-table td {
+  padding: 7px 5px;
+  border-bottom: 1px solid #edf1ef;
+  color: #687874;
+  font-size: 9px;
+  vertical-align: middle;
+}
+.nurse-page .nurse-records-workspace .records-partial-table td small {
+  margin-top: 2px;
+  color: #98a39f;
+  font-size: 8px;
+}
+.nurse-page .nurse-records-workspace .nurse-badge {
+  min-height: 0;
+  padding: 3px 7px;
+  font-size: 8px;
+}
+.nurse-page .nurse-records-workspace .records-note-list { gap: 0; }
+.nurse-page .nurse-records-workspace .records-note {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #edf1ef;
+  border-radius: 0;
+  background: transparent;
+}
+.nurse-page .nurse-records-workspace .records-note-meta {
+  color: #929e9a;
+  font-size: 8px;
+}
+.nurse-page .nurse-records-workspace .records-note-meta strong { color: #344a45; }
+.nurse-page .nurse-records-workspace .records-note p {
+  margin-top: 4px;
+  color: #687874;
+  font-size: 9px;
+}
+.nurse-page .nurse-records-workspace .records-file-list { gap: 0; }
+.nurse-page .nurse-records-workspace .records-file-row {
+  min-height: 0;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid #edf1ef;
+  border-radius: 0;
+  font-size: 9px;
+}
+.nurse-page .nurse-records-workspace .records-file-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.nurse-page .nurse-records-workspace .records-file-open {
+  font-size: 8px;
+}
+.nurse-page .nurse-records-workspace .nurse-empty {
+  padding: 20px 10px;
+}
+.nurse-page .nurse-records-workspace .nurse-empty h2 {
+  color: #455954;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nurse-page .nurse-records-workspace .nurse-empty p {
+  color: #929e9a;
+  font-size: 9px;
+}
+
+@media (max-width: 560px) {
+  .nurse-page .nurse-records-workspace .records-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .nurse-page .nurse-records-workspace .records-patient-panel,
+  .nurse-page .nurse-records-workspace .records-detail-panel {
+    min-height: 0;
+  }
+}
+
+body.nurse-page.nurse-vitals-page { background: #f7f9f8; }
+.nurse-page .nurse-vitals-workspace {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nurse-page .nurse-vitals-workspace .vitals-workspace-grid {
+  grid-template-columns: minmax(0, .63fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: normal;
+}
+.nurse-page .nurse-vitals-workspace .arrived-panel,
+.nurse-page .nurse-vitals-workspace .vitals-entry-panel {
+  min-height: 260px;
+  padding: 16px 19px;
+  border: 1px solid #e9eeec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 15px #1f393508;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-vitals-workspace .arrived-panel .nurse-eyebrow { display: none; }
+.nurse-page .nurse-vitals-workspace .arrived-panel .nurse-card-heading {
+  margin: 0 0 8px;
+}
+.nurse-page .nurse-vitals-workspace .arrived-panel h2 {
+  color: #455954;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: normal;
+}
+.nurse-page .nurse-vitals-workspace .arrived-list {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.nurse-page .nurse-vitals-workspace .arrived-appointment {
+  display: grid;
+  gap: 1px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #263b39;
+  font-family: "Barlow", system-ui, sans-serif;
+  text-decoration: none;
+}
+.nurse-page .nurse-vitals-workspace .arrived-appointment:hover {
+  background: #f5fbf9;
+  color: #008f83;
+}
+.nurse-page .nurse-vitals-workspace .arrived-appointment.is-selected {
+  border: 0;
+  background: #e0f3ef;
+  box-shadow: 0 3px 8px #1f393510;
+}
+.nurse-page .nurse-vitals-workspace .arrived-appointment strong {
+  color: #263b39;
+  font-size: 10px;
+  font-weight: 600;
+}
+.nurse-page .nurse-vitals-workspace .arrived-appointment span {
+  color: #929e9a;
+  font-size: 9px;
+}
+.nurse-page .nurse-vitals-workspace .arrived-empty {
+  padding: 8px 0;
+  color: #929e9a;
+  font-size: 9px;
+}
+.nurse-page .nurse-vitals-workspace .vitals-entry-panel > .nurse-card-heading {
+  align-items: flex-start;
+  margin: 0 0 14px;
+}
+.nurse-page .nurse-vitals-workspace .vitals-entry-panel .nurse-card-heading h2 {
+  color: #263b39;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: normal;
+}
+.nurse-page .nurse-vitals-workspace .patient-age-id {
+  margin-top: 1px;
+  color: #82908e;
+  font-size: 8px;
+  line-height: normal;
+  text-transform: uppercase;
+}
+.nurse-page .nurse-vitals-workspace .vitals-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+.nurse-page .nurse-vitals-workspace .nurse-field {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-vitals-workspace .nurse-field label {
+  color: #82908e;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: normal;
+}
+.nurse-page .nurse-vitals-workspace .nurse-field input,
+.nurse-page .nurse-vitals-workspace .nurse-field select,
+.nurse-page .nurse-vitals-workspace .nurse-field textarea {
+  width: 100%;
+  min-height: 25px;
+  padding: 4px 8px;
+  border: 1px solid #008f83;
+  border-radius: 5px;
+  background: #fff;
+  color: #263b39;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-vitals-workspace .nurse-field textarea {
+  height: 25px;
+  min-height: 25px;
+  resize: none;
+}
+.nurse-page .nurse-vitals-workspace .nurse-field input::placeholder,
+.nurse-page .nurse-vitals-workspace .nurse-field textarea::placeholder {
+  color: #929e9a;
+  opacity: 1;
+}
+.nurse-page .nurse-vitals-workspace .vitals-form-grid .nurse-field:last-child {
+  grid-column: 1 / -1;
+}
+.nurse-page .nurse-vitals-workspace .vitals-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 16px 0 0;
+}
+.nurse-page .nurse-vitals-workspace .vitals-form-actions .pill-btn {
+  display: inline-flex;
+  width: 63px;
+  min-width: 63px;
+  height: 22px;
+  min-height: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid #b7dcd6;
+  border-radius: 6px;
+  background: #fff;
+  color: #008f83;
+  font: 600 8px/normal "Barlow", system-ui, sans-serif;
+  text-decoration: none;
+}
+.nurse-page .nurse-vitals-workspace .vitals-form-actions .pill-btn--primary {
+  border-color: #008f83;
+  background: #008f83;
+  color: #fff;
+  box-shadow: 0 3px 8px #1f39351a;
+}
+.nurse-page .nurse-vitals-workspace .field-error { font-size: 8px; }
+.nurse-page .nurse-vitals-workspace .nurse-empty {
+  padding: 20px 10px;
+}
+.nurse-page .nurse-vitals-workspace .nurse-empty h2 {
+  color: #455954;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nurse-page .nurse-vitals-workspace .nurse-empty p {
+  color: #929e9a;
+  font-size: 9px;
+}
+
+@media (max-width: 560px) {
+  .nurse-page .nurse-vitals-workspace .vitals-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .nurse-page .nurse-vitals-workspace .arrived-panel,
+  .nurse-page .nurse-vitals-workspace .vitals-entry-panel {
+    min-height: 0;
+  }
+  .nurse-page .nurse-vitals-workspace .vitals-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.nurse-page.nurse-checkin-page { background: #f7f9f8; }
+.nurse-page .nurse-checkin-workspace {
+  padding: 16px 19px;
+  border: 1px solid #e9eeec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 15px #1f393508;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: normal;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar {
+  position: relative;
+  display: block;
+  margin: 0 0 8px;
+}
+.nurse-page .nurse-checkin-workspace .nurse-search-field {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+}
+.nurse-page .nurse-checkin-workspace .nurse-search-caption {
+  color: #82908e;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar .nurse-search {
+  display: flex;
+  width: 100%;
+  min-height: 23px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid #008f83;
+  border-radius: 5px;
+  color: #008f83;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar .nurse-search > i {
+  font-size: 9px;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar .nurse-search input {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #263b39;
+  font: 400 9px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar .nurse-search input::placeholder {
+  color: #929e9a;
+  opacity: 1;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar-actions .pill-btn {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font: 600 8px/normal "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-checkin-workspace #checkinFeedback {
+  margin: 0 0 6px;
+  font-size: 9px;
+}
+.nurse-page .nurse-checkin-workspace .nurse-table-wrap { overflow-x: auto; }
+.nurse-page .nurse-checkin-workspace #checkInTable {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font: 400 10px/normal "Barlow", system-ui, sans-serif;
+  text-align: left;
+}
+.nurse-page .nurse-checkin-workspace #checkInTable th {
+  padding: 8px 8px;
+  border-bottom: 1px solid #e9eeec;
+  color: #899591;
+  font-size: 9px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.nurse-page .nurse-checkin-workspace #checkInTable td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #edf1ef;
+  color: #687874;
+  font-size: 10px;
+  vertical-align: middle;
+}
+.nurse-page .nurse-checkin-workspace #checkInTable tbody tr:last-child td { border-bottom: 0; }
+.nurse-page .nurse-checkin-workspace #checkInTable td:first-child {
+  color: #263b39;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nurse-page .nurse-checkin-workspace #checkInTable td strong {
+  display: block;
+  color: #344a45;
+  font-size: 10px;
+  font-weight: 600;
+}
+.nurse-page .nurse-checkin-workspace .nurse-badge {
+  min-height: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 700 8px/normal "Barlow", system-ui, sans-serif;
+  white-space: nowrap;
+}
+.nurse-page .nurse-checkin-workspace .nurse-action {
+  min-width: 72px;
+  text-align: right;
+}
+.nurse-page .nurse-checkin-workspace .nurse-action .pill-btn {
+  display: inline-flex;
+  width: 58px;
+  min-width: 58px;
+  min-height: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border: 1px solid #b7dcd6;
+  border-radius: 6px;
+  background: #fff;
+  color: #008f83;
+  font: 600 8px/normal "Barlow", system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nurse-page .nurse-checkin-workspace .nurse-action .pill-btn--primary {
+  border-color: #008f83;
+  background: #008f83;
+  color: #fff;
+}
+.nurse-page .nurse-checkin-workspace .nurse-empty {
+  padding: 36px 16px;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+.nurse-page .nurse-checkin-workspace .nurse-empty h3 {
+  color: #455954;
+  font-size: 14px;
+  font-weight: 600;
+}
+.nurse-page .nurse-checkin-workspace .nurse-empty p {
+  color: #929e9a;
+  font-size: 10px;
+}
+
+@media (max-width: 560px) {
+  .nurse-page .nurse-checkin-workspace {
+    padding: 12px 10px;
+  }
+  .nurse-page .nurse-checkin-workspace #checkInTable {
+    min-width: 560px;
+  }
+}
+
+.nurse-page .nurse-checkin-workspace .nurse-search-field {
+  margin: 0;
+}
+.nurse-page .nurse-checkin-workspace .checkin-toolbar .nurse-search button {
+  display: inline-flex;
+  min-width: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #008f83;
+  cursor: pointer;
+}
+.nurse-page .nurse-checkin-workspace .nurse-search-clear {
+  justify-self: end;
+  color: #008f83;
+  font-size: 8px;
+  text-decoration: none;
+}
+.nurse-page .nurse-checkin-workspace .appointment-date-note {
+  display: block;
+  margin-top: 2px;
+  color: #929e9a;
+  font-size: 8px;
+  font-weight: 400;
 }

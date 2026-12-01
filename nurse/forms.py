@@ -11,50 +11,52 @@ from doctors.models import Doctor
 
 class VitalSignForm(forms.ModelForm):
     blood_pressure = forms.CharField(
-        label="Blood pressure (mmHg)",
+        label="Blood pressure",
         max_length=20,
-        widget=forms.TextInput(attrs={"placeholder": "120/80"}),
+        widget=forms.TextInput(attrs={"placeholder": "mmHg"}),
     )
     pulse_rate = forms.IntegerField(
-        label="Heart rate (bpm)",
+        label="Heart rate",
         min_value=1,
         max_value=300,
+        widget=forms.NumberInput(attrs={"placeholder": "bpm"}),
     )
     temperature = forms.DecimalField(
-        label="Temperature (°C)",
+        label="Temperature",
         min_value=25,
         max_value=45,
         max_digits=5,
         decimal_places=2,
-        widget=forms.NumberInput(attrs={"step": "0.01"}),
+        widget=forms.NumberInput(attrs={"step": "0.01", "placeholder": "°C"}),
     )
     oxygen = forms.IntegerField(
-        label="Oxygen saturation (%)",
+        label="Oxygen saturation",
         min_value=0,
         max_value=100,
+        widget=forms.NumberInput(attrs={"placeholder": "%"}),
     )
     weight = forms.DecimalField(
-        label="Weight (kg)",
+        label="Weight",
         min_value=Decimal("0.1"),
         max_value=Decimal("500"),
         max_digits=5,
         decimal_places=2,
         required=False,
-        widget=forms.NumberInput(attrs={"step": "0.01"}),
+        widget=forms.NumberInput(attrs={"step": "0.01", "placeholder": "kg"}),
     )
     height = forms.DecimalField(
-        label="Height (cm)",
+        label="Height",
         min_value=Decimal("30"),
         max_value=Decimal("300"),
         max_digits=5,
         decimal_places=2,
         required=False,
-        widget=forms.NumberInput(attrs={"step": "0.01"}),
+        widget=forms.NumberInput(attrs={"step": "0.01", "placeholder": "cm"}),
     )
     notes = forms.CharField(
-        label="Notes for the doctor (optional)",
+        label="Notes for the doctor",
         required=False,
-        widget=forms.Textarea(attrs={"rows": 4}),
+        widget=forms.Textarea(attrs={"rows": 1, "placeholder": "Optional"}),
     )
 
     class Meta:

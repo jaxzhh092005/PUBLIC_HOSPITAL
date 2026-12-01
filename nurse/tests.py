@@ -102,6 +102,7 @@ class NurseViewTests(TestCase):
     def nurse_urls(self):
         return (
             reverse("nurse-dashboard"),
+            reverse("nurse:dashboard"),
             reverse("nurse:check_in"),
             reverse("nurse:check_in_appointment", args=[1]),
             reverse("nurse:walk_in_create"),
@@ -130,7 +131,7 @@ class NurseViewTests(TestCase):
                     self.assertEqual(response.status_code, 403)
 
 
-    def test_nurse_dashboard_uses_appointment_fields_without_patient_relation(self):
+    def test_check_in_uses_appointment_fields_without_patient_relation(self):
         doctor_user = self.user_model.objects.create_user(
             username="doctor",
             first_name="Morgan",
@@ -193,16 +194,30 @@ class NurseViewTests(TestCase):
                 self.assertEqual(response.context["section"], section)
                 self.assertContains(response, 'href="/static/nurse/css/dashboard.css"')
 
-    def test_legacy_nurse_dashboard_route_redirects_to_check_in(self):
+    def test_nurse_workspace_nav_shows_brand_and_signed_in_nurse(self):
         self.client.force_login(self.nurse_user)
 
-        response = self.client.get(reverse("nurse-dashboard"))
+        response = self.client.get(reverse("nurse:check_in"))
 
-        self.assertRedirects(
-            response,
-            reverse("nurse:check_in"),
-            fetch_redirect_response=False,
-        )
+        self.assertContains(response, "NURSE")
+        self.assertContains(response, "WORKSPACE")
+        self.assertContains(response, "RN. nurse")
+        self.assertContains(response, 'aria-label="Log out"')
+        self.assertNotContains(response, 'aria-label="Settings"')
+        self.assertNotContains(response, "DASHBOARD")
+        self.assertNotContains(response, f'href="{reverse("nurse:dashboard")}"')
+
+    def test_legacy_nurse_dashboard_routes_redirect_to_check_in(self):
+        self.client.force_login(self.nurse_user)
+
+        for route_name in ("nurse-dashboard", "nurse:dashboard"):
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertRedirects(
+                    response,
+                    reverse("nurse:check_in"),
+                    fetch_redirect_response=False,
+                )
 
     def test_nurse_login_redirects_to_check_in(self):
         response = self.client.post(
@@ -216,6 +231,52 @@ class NurseViewTests(TestCase):
             fetch_redirect_response=False,
         )
 
+    def test_unassigned_nurse_login_still_lands_on_check_in(self):
+        unassigned_nurse = self.user_model.objects.create_user(
+            username="unassigned-nurse",
+            email="unassigned-nurse@example.com",
+            password="secret123",
+            role="NURSE",
+        )
+
+        response = self.client.post(
+            reverse("signin:login"),
+            {"email": unassigned_nurse.email, "password": "secret123"},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("nurse:check_in"),
+            fetch_redirect_response=False,
+        )
+        check_in_response = self.client.get(response.url)
+        self.assertEqual(check_in_response.status_code, 200)
+        self.assertContains(check_in_response, "CHECK-IN")
+        self.assertNotContains(check_in_response, "DASHBOARD")
+
+    def test_unassigned_nurse_pages_render_their_matching_templates(self):
+        unassigned_nurse = self.user_model.objects.create_user(
+            username="unassigned-nurse",
+            role="NURSE",
+        )
+        self.client.force_login(unassigned_nurse)
+
+        route_templates = (
+            ("nurse:check_in", "nurse/check_in.html"),
+            ("nurse:vitals", "nurse/vitals.html"),
+            ("nurse:records", "nurse/records.html"),
+            ("nurse:appointments", "nurse/appointments.html"),
+        )
+        for route_name, template_name in route_templates:
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, template_name)
+                self.assertNotContains(
+                    response,
+                    "Ask an administrator to link your account to a hospital",
+                )
+
     def test_landing_topbar_links_nurses_to_the_nurse_workspace(self):
         self.client.force_login(self.nurse_user)
 
@@ -223,15 +284,27 @@ class NurseViewTests(TestCase):
 
         self.assertContains(
             response,
-            f'href="{reverse("nurse:check_in")}">NURSE DASHBOARD</a>',
+            f'href="{reverse("nurse:check_in")}">NURSE WORKSPACE</a>',
         )
 
-    def test_check_in_shows_only_todays_appointments_for_nurses_hospital(self):
+    def test_check_in_shows_confirmed_appointments_from_all_dates_for_nurses_hospital(self):
         today = timezone.localdate()
-        self.create_appointment(first_name="Today")
+        today_appointment = self.create_appointment(first_name="Today")
         self.create_appointment(
             first_name="Tomorrow",
             appointment_date=today + timezone.timedelta(days=1),
+        )
+        past_confirmed = self.create_appointment(
+            first_name="Past Confirmed",
+            status=Appointment.Status.CONFIRMED,
+            appointment_date=today - timezone.timedelta(days=1),
+        )
+        past_confirmed.doctor = None
+        past_confirmed.save(update_fields=("doctor",))
+        future_confirmed = self.create_appointment(
+            first_name="Future Confirmed",
+            status=Appointment.Status.CONFIRMED,
+            appointment_date=today + timezone.timedelta(days=14),
         )
         other_hospital = Hospital.objects.create(
             name="Other Hospital",
@@ -247,9 +320,69 @@ class NurseViewTests(TestCase):
         response = self.client.get(reverse("nurse:check_in"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="nurse-card nurse-checkin-workspace"')
+        self.assertContains(response, "<th scope=\"col\">Patients</th>")
+        self.assertContains(response, "Search appointments")
         self.assertContains(response, "Today")
+        self.assertContains(response, "Past Confirmed Patient")
+        self.assertContains(response, "Future Confirmed Patient")
+        self.assertContains(response, "Not today")
+        self.assertContains(response, "Check in")
         self.assertNotContains(response, "Tomorrow")
         self.assertNotContains(response, "Other Hospital Patient")
+        self.assertEqual(
+            {appointment.pk for appointment in response.context["appointments"]},
+            {today_appointment.pk, past_confirmed.pk, future_confirmed.pk},
+        )
+
+    def test_check_in_search_finds_confirmed_dates_but_keeps_actions_today_only(self):
+        today = timezone.localdate()
+        historical = self.create_appointment(
+            first_name="Searchable",
+            status=Appointment.Status.CONFIRMED,
+            appointment_date=today - timezone.timedelta(days=14),
+        )
+        historical.doctor = None
+        historical.save(update_fields=("doctor",))
+        future = self.create_appointment(
+            first_name="Searchable Future",
+            status=Appointment.Status.CONFIRMED,
+            appointment_date=today + timezone.timedelta(days=14),
+        )
+        other_hospital = Hospital.objects.create(
+            name="Other Hospital",
+            address="Other Street",
+            phone="987654321",
+        )
+        other_hospital_appointment = self.create_appointment(
+            doctor=self.create_doctor(hospital=other_hospital, username="other-doctor"),
+            first_name="Searchable Other Hospital",
+            status=Appointment.Status.CONFIRMED,
+        )
+        other_hospital_appointment.doctor = None
+        other_hospital_appointment.save(update_fields=("doctor",))
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(reverse("nurse:check_in"), {"q": "Searchable"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {appointment.pk for appointment in response.context["appointments"]},
+            {historical.pk, future.pk},
+        )
+        self.assertContains(response, "Searchable Patient")
+        self.assertContains(response, "Searchable Future Patient")
+        self.assertContains(response, "Not today")
+        self.assertNotContains(response, "Searchable Other Hospital Patient")
+        self.assertNotContains(
+            response,
+            reverse("nurse:check_in_appointment", args=[historical.pk]),
+        )
+
+        response = self.client.post(
+            reverse("nurse:check_in_appointment", args=[historical.pk]),
+        )
+        self.assertEqual(response.status_code, 404)
 
     def test_check_in_post_marks_appointment_arrived(self):
         appointment = self.create_appointment()
@@ -268,6 +401,8 @@ class NurseViewTests(TestCase):
 
     def test_confirmed_appointment_can_be_checked_in(self):
         appointment = self.create_appointment(status=Appointment.Status.CONFIRMED)
+        appointment.doctor = None
+        appointment.save(update_fields=("doctor",))
         self.client.force_login(self.nurse_user)
 
         response = self.client.post(
@@ -374,6 +509,9 @@ class NurseViewTests(TestCase):
         completed_response = self.client.get(reverse("nurse:appointments"), {"tab": "completed"})
 
         self.assertContains(today_response, "Today")
+        for column in ("Time", "Patient", "Doctor", "Status", "View"):
+            with self.subTest(column=column):
+                self.assertContains(today_response, f">{column}</th>")
         self.assertContains(today_response, f"{latest_vital.temperature}")
         self.assertNotContains(today_response, "Future")
         self.assertContains(upcoming_response, "Future")
@@ -391,6 +529,17 @@ class NurseViewTests(TestCase):
             ["Completed"],
         )
 
+    def test_appointments_empty_state_matches_doctor_card_layout(self):
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(reverse("nurse:appointments"))
+
+        self.assertContains(response, 'class="nurse-card nurse-appointments-card"')
+        self.assertContains(response, "nurse-appointments-empty")
+        self.assertContains(response, "No appointments in this list")
+        self.assertContains(response, "Appointments assigned to you will appear here.")
+        self.assertNotContains(response, 'class="nurse-table nurse-appointments-table"')
+
     def test_vitals_page_shows_only_todays_arrivals_and_selects_requested_appointment(self):
         arrived = self.create_appointment(status=Appointment.Status.ARRIVED)
         self.create_appointment(status=Appointment.Status.PENDING, first_name="Not Arrived")
@@ -407,7 +556,11 @@ class NurseViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="nurse-card nurse-vitals-workspace"')
         self.assertContains(response, "Record measurements for patients who have arrived")
+        self.assertContains(response, "AGE |")
+        self.assertContains(response, f"Visit {arrived.pk}")
+        self.assertContains(response, 'placeholder="mmHg"')
         self.assertContains(response, "Arrived -")
         self.assertContains(response, f'data-appointment-id="{arrived.pk}"')
         self.assertContains(response, "is-selected")
@@ -543,6 +696,7 @@ class NurseViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="nurse-card nurse-records-workspace"')
         self.assertContains(response, "Search Patients")
         self.assertContains(response, "Age / ID")
         self.assertContains(response, "History")

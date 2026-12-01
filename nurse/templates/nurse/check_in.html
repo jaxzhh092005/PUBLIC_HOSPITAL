@@ -5,20 +5,26 @@
 
 {% block nurse_content %}
   <div class="nurse-toolbar checkin-toolbar">
-    <div class="nurse-search-field">
-      <label class="nurse-search-caption" for="appointmentSearch">Find a patient</label>
-      <label class="nurse-search">
+    <form class="nurse-search-field" method="get" action="{% url 'nurse:check_in' %}">
+      <label class="nurse-search-caption" for="appointmentSearch">Search appointments</label>
+      <div class="nurse-search">
         <i class="bi bi-search" aria-hidden="true"></i>
-        <span class="sr">Search appointments by patient or time</span>
-        <input id="appointmentSearch" type="search" placeholder="Name or appointment time" autocomplete="off">
-      </label>
-    </div>
+        <input id="appointmentSearch" type="search" name="q" value="{{ search }}"
+               placeholder="Patient, doctor, email or specialty" autocomplete="off">
+        <button type="submit" aria-label="Search appointments">
+          <i class="bi bi-arrow-return-left" aria-hidden="true"></i>
+        </button>
+      </div>
+      {% if search %}<a class="nurse-search-clear" href="{% url 'nurse:check_in' %}">Clear search</a>{% endif %}
+    </form>
     <div class="checkin-toolbar-actions">
       <p class="nurse-result-count"><span id="appointmentCount">{{ appointments|length }}</span> appointments</p>
+      {% if nurse %}
       <button class="pill-btn" type="button" data-dialog-open="walkInDialog">
         <i class="bi bi-person-plus" aria-hidden="true"></i>
         Walk in
       </button>
+      {% endif %}
     </div>
   </div>
 
@@ -29,7 +35,7 @@
       <thead>
         <tr>
           <th scope="col">Time</th>
-          <th scope="col">Patient</th>
+          <th scope="col">Patients</th>
           <th scope="col">Doctor</th>
           <th scope="col">Status</th>
           <th scope="col">Action</th>
@@ -38,7 +44,7 @@
       <tbody>
         {% for appointment in appointments %}
           <tr class="appointment-row"
-              data-patient="{{ appointment.display_name|lower }}"
+              data-search="{{ appointment.display_name|lower }} {{ appointment.email|default:''|lower }} {{ appointment.contact_number|default:''|lower }} {{ appointment.specialization|default:''|lower }} {{ appointment.doctor_name|default:''|lower }} {{ appointment.user.get_full_name|default:''|lower }} {{ appointment.user.username|default:''|lower }} {{ appointment.doctor.user.get_full_name|default:''|lower }} {{ appointment.doctor.user.username|default:''|lower }} {{ appointment.get_status_display|lower }} {{ appointment.appointment_date|date:'Y-m-d' }}"
               data-time="{% if appointment.appointment_time %}{{ appointment.appointment_time|time:'g:i A'|lower }}{% elif appointment.arrival_time %}{{ appointment.arrival_time|time:'g:i A'|lower }}{% endif %}"
               data-vitals-url="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">
             <td>
@@ -48,6 +54,9 @@
                 {{ appointment.arrival_time|time:"g:i A" }}
               {% else %}
                 <span class="nurse-muted">Time not set</span>
+              {% endif %}
+              {% if appointment.appointment_date != today %}
+                <small class="appointment-date-note">{{ appointment.appointment_date|date:"M j, Y" }}</small>
               {% endif %}
             </td>
             <td>
@@ -71,14 +80,20 @@
               </span>
             </td>
             <td class="nurse-action">
-              {% if appointment.status == 'pending' or appointment.status == 'confirmed' %}
-                <form class="check-in-form" method="post"
-                      action="{% url 'nurse:check_in_appointment' appointment.pk %}">
-                  {% csrf_token %}
-                  <button class="pill-btn pill-btn--primary" type="submit">Check in</button>
-                </form>
-              {% elif appointment.status == 'arrived' %}
-                <a class="pill-btn" href="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">Take Vitals</a>
+              {% if appointment.appointment_date == today %}
+                {% if appointment.status == 'pending' or appointment.status == 'confirmed' %}
+                  <form class="check-in-form" method="post"
+                        action="{% url 'nurse:check_in_appointment' appointment.pk %}">
+                    {% csrf_token %}
+                    <button class="pill-btn pill-btn--primary" type="submit">Check in</button>
+                  </form>
+                {% elif appointment.status == 'arrived' %}
+                  <a class="pill-btn" href="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">Take Vitals</a>
+                {% else %}
+                  <span class="nurse-muted">—</span>
+                {% endif %}
+              {% elif appointment.status == 'confirmed' %}
+                <span class="nurse-muted">Not today</span>
               {% else %}
                 <span class="nurse-muted">—</span>
               {% endif %}
@@ -89,8 +104,13 @@
             <td colspan="5">
               <div class="nurse-empty">
                 <i class="bi bi-calendar2-check" aria-hidden="true"></i>
-                <h3>No appointments today</h3>
-                <p>Patients booked at {{ nurse.hospital.name }} will appear here.</p>
+                {% if search %}
+                  <h3>No matching appointments</h3>
+                  <p>No confirmed appointments match that search at your hospital.</p>
+                {% else %}
+                  <h3>No appointments today</h3>
+                  <p>No appointments are available for this nurse account.</p>
+                {% endif %}
               </div>
             </td>
           </tr>
@@ -100,6 +120,7 @@
     <p id="noSearchResults" class="nurse-empty nurse-empty--search" hidden>No appointments match that search.</p>
   </div>
 
+  {% if nurse %}
   <dialog class="nurse-dialog" id="walkInDialog" data-open="{% if walk_in_form.errors %}true{% else %}false{% endif %}">
     <div class="nurse-dialog-header">
       <div>
@@ -132,6 +153,7 @@
       </div>
     </form>
   </dialog>
+  {% endif %}
 {% endblock %}
 
 {% block extra_js %}
@@ -148,7 +170,7 @@
           const query = search.value.trim().toLocaleLowerCase();
           let visibleCount = 0;
           rows.forEach((row) => {
-            const matches = `${row.dataset.patient} ${row.dataset.time}`.includes(query);
+            const matches = row.dataset.search.includes(query);
             row.hidden = !matches;
             if (matches) visibleCount += 1;
           });

@@ -9,6 +9,7 @@ from hospitals.models import Hospital
 
 from .forms import MobileChangeForm
 from .models import Profile
+from nurse.models import Nurse
 
 
 class AccountURLTests(TestCase):
@@ -274,12 +275,18 @@ class AccountWorkspaceTests(TestCase):
         self.assertNotContains(response, reverse("admin:accounts_user_changelist"))
 
     def test_account_can_be_created_and_updated_in_custom_workspace(self):
+        hospital = Hospital.objects.create(
+            name="Nurse Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
         response = self.client.post(reverse("admin-user-add"), {
             "username": "new-nurse",
             "email": "nurse@example.com",
             "first_name": "Taylor",
             "last_name": "Nurse",
             "role": "NURSE",
+            "hospital": hospital.pk,
             "is_staff": "on",
             "is_active": "on",
             "password": "Strong!Password492",
@@ -293,6 +300,7 @@ class AccountWorkspaceTests(TestCase):
         self.assertTrue(user.is_active)
         self.assertTrue(user.check_password("Strong!Password492"))
         self.assertTrue(Profile.objects.filter(user=user).exists())
+        self.assertEqual(Nurse.objects.get(user=user).hospital, hospital)
 
         response = self.client.post(
             reverse("admin-user-edit", args=[user.pk]),
@@ -312,3 +320,35 @@ class AccountWorkspaceTests(TestCase):
         self.assertEqual(user.role, "ADMIN")
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_active)
+
+    def test_existing_nurse_account_can_be_linked_to_a_hospital(self):
+        hospital = Hospital.objects.create(
+            name="Nurse Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        user = get_user_model().objects.create_user(
+            username="unlinked-nurse",
+            email="unlinked-nurse@example.com",
+            role="NURSE",
+        )
+
+        response = self.client.post(
+            reverse("admin-user-edit", args=[user.pk]),
+            {
+                "username": "unlinked-nurse",
+                "email": "unlinked-nurse@example.com",
+                "first_name": "",
+                "last_name": "",
+                "role": "NURSE",
+                "hospital": hospital.pk,
+                "is_staff": "",
+                "is_active": "on",
+            },
+        )
+
+        self.assertRedirects(response, reverse("admin-users"))
+        self.assertEqual(Nurse.objects.get(user=user).hospital, hospital)
+        self.client.force_login(user)
+        check_in_response = self.client.get(reverse("nurse:check_in"))
+        self.assertEqual(check_in_response.status_code, 200)

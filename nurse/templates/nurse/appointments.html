@@ -4,75 +4,73 @@
 {% block nurse_hero_subtitle %}Today's Schedule{% endblock %}
 
 {% block nurse_content %}
-  <nav class="pill-tabs" aria-label="Appointment schedule">
+  <nav class="pill-tabs nurse-appointment-tabs" aria-label="Appointment schedule">
     <a href="?tab=today" {% if tab == "today" %}class="active" aria-current="page"{% endif %}>Today</a>
     <a href="?tab=upcoming" {% if tab == "upcoming" %}class="active" aria-current="page"{% endif %}>Upcoming</a>
     <a href="?tab=completed" {% if tab == "completed" %}class="active" aria-current="page"{% endif %}>Completed</a>
   </nav>
 
-  <div class="nurse-table-wrap">
-    <table class="nurse-table">
-      <thead>
-        <tr>
-          <th scope="col">Time</th>
-          <th scope="col">Patient</th>
-          <th scope="col">Doctor</th>
-          <th scope="col">Status</th>
-          <th scope="col">View</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for appointment in appointments %}
+  {% if appointments %}
+    <div class="nurse-table-wrap">
+      <table class="nurse-table nurse-appointments-table">
+        <thead>
           <tr>
-            <td>
-              {% if appointment.appointment_time %}
-                {{ appointment.appointment_time|time:"g:i A" }}
-              {% elif appointment.arrival_time %}
-                {{ appointment.arrival_time|time:"g:i A" }}
-              {% else %}
-                <span class="nurse-muted">Time not set</span>
-              {% endif %}
-            </td>
-            <td>
-              <strong>{{ appointment.display_name }}</strong>
-              {% if appointment.is_walk_in %}<span class="walk-in-tag">WALK IN</span>{% endif %}
-            </td>
-            <td>
-              {% if appointment.doctor %}
-                Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
-              {% else %}
-                {{ appointment.doctor_name|default:"Not assigned" }}
-              {% endif %}
-            </td>
-            <td>
-              <span class="nurse-badge
-                {% if appointment.status == 'pending' %}badge-pending
-                {% elif appointment.status == 'confirmed' %}badge-confirmed
-                {% elif appointment.status == 'arrived' %}badge-active
-                {% else %}badge-neutral{% endif %}">
-                {{ appointment.get_status_display }}
-              </span>
-            </td>
-            <td>
-              <button class="pill-btn" type="button" data-dialog-open="appointmentDialog{{ appointment.pk }}">
-                View
-              </button>
-            </td>
+            <th scope="col">Time</th>
+            <th scope="col">Patient</th>
+            <th scope="col">Doctor</th>
+            <th scope="col">Status</th>
+            <th scope="col">View</th>
           </tr>
-        {% empty %}
-          <tr>
-            <td colspan="5">
-              <div class="nurse-empty">
-                <i class="bi bi-calendar2-x" aria-hidden="true"></i>
-                <h3>No appointments in this schedule</h3>
-                <p>Appointments for the selected tab will appear here.</p>
-              </div>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          {% for appointment in appointments %}
+            <tr>
+              <td>
+                {% if appointment.appointment_time %}
+                  {{ appointment.appointment_time|time:"g:i A" }}
+                {% elif appointment.arrival_time %}
+                  {{ appointment.arrival_time|time:"g:i A" }}
+                {% else %}
+                  <span class="nurse-muted">Time not set</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ appointment.display_name }}</strong>
+                {% if appointment.is_walk_in %}<span class="walk-in-tag">WALK IN</span>{% endif %}
+              </td>
+              <td>
+                {% if appointment.doctor %}
+                  Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}
+                {% else %}
+                  {{ appointment.doctor_name|default:"Not assigned" }}
+                {% endif %}
+              </td>
+              <td>
+                <span class="nurse-badge
+                  {% if appointment.status == 'pending' %}badge-pending
+                  {% elif appointment.status == 'confirmed' %}badge-confirmed
+                  {% elif appointment.status == 'arrived' %}badge-active
+                  {% else %}badge-neutral{% endif %}">
+                  {{ appointment.get_status_display }}
+                </span>
+              </td>
+              <td>
+                <button class="pill-btn" type="button" data-dialog-open="appointmentDialog{{ appointment.pk }}">
+                  View
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="nurse-appointments-empty">
+      <span class="nurse-appointments-empty-icon" aria-hidden="true">✓</span>
+      <h2>No appointments in this list</h2>
+      <p>Appointments assigned to you will appear here.</p>
+    </div>
+  {% endif %}
 
   {% for appointment in appointments %}
     <dialog class="nurse-dialog" id="appointmentDialog{{ appointment.pk }}">
