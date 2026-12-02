@@ -65,30 +65,7 @@
                     <td>{{ appointment.specialization }}</td>
                     <td><span class="status status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
                     <td>
-                      <details class="row-details">
-                        <summary class="small-button">Open</summary>
-                        <div class="details-popover">
-                          <strong>{{ appointment.first_name }} {{ appointment.middle_name }} {{ appointment.last_name }} {{ appointment.suffix }}</strong>
-                          <span>{{ appointment.contact_number }}</span>
-                          <span>{{ appointment.barangay }}, {{ appointment.municipality }}</span>
-                          <span>Appointment date: {{ appointment.appointment_date|date:"M j, Y" }}</span>
-                          {% with latest_vital=appointment.latest_vitals|first %}
-                            {% if latest_vital %}
-                              <strong>Latest vitals</strong>
-                              <span>Blood pressure: {{ latest_vital.blood_pressure }} mmHg</span>
-                              <span>Heart rate: {{ latest_vital.pulse_rate }} bpm</span>
-                              <span>Temperature: {{ latest_vital.temperature }} °C</span>
-                              <span>Oxygen saturation: {{ latest_vital.oxygen }}%</span>
-                              {% if latest_vital.weight %}<span>Weight: {{ latest_vital.weight }} kg</span>{% endif %}
-                              {% if latest_vital.height %}<span>Height: {{ latest_vital.height }} cm</span>{% endif %}
-                              {% if latest_vital.notes %}<span>Notes: {{ latest_vital.notes }}</span>{% endif %}
-                              <span>Recorded: {{ latest_vital.created_at|date:"M j, Y, g:i A" }}</span>
-                            {% else %}
-                              <span>No vitals recorded yet.</span>
-                            {% endif %}
-                          {% endwith %}
-                        </div>
-                      </details>
+                      <a class="small-button" href="{% url 'doctor-appointment-detail' appointment.id %}?view={{ appointment_view }}">Open</a>
                     </td>
                   </tr>
                 {% endfor %}

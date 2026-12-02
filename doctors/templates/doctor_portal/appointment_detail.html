@@ -1,0 +1,135 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appointment details · Doctor workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'doctors/css/portal.css' %}">
+  <link rel="stylesheet" href="{% static 'doctors/css/appointment_detail.css' %}">
+</head>
+<body>
+  <header class="navbar portal-header">
+    <a class="portal-brand" href="{% url 'doctor-dashboard' %}" aria-label="Doctor workspace home">
+      <img src="{% static 'images/logo.png' %}" alt="">
+      <span>DOCTOR<br><strong>WORKSPACE</strong></span>
+    </a>
+    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false"
+            onclick="const l=document.getElementById('navLinks');const o=l.classList.toggle('open');this.setAttribute('aria-expanded',o)">
+      <i class="bi bi-list"></i>
+    </button>
+    <nav class="nav-links portal-nav" id="navLinks" aria-label="Doctor workspace">
+      <a href="{% url 'doctor-dashboard' %}?section=appointments" class="active" aria-current="page">Appointments</a>
+      <a href="{% url 'doctor-dashboard' %}?section=records">Records</a>
+      <a href="{% url 'doctor-dashboard' %}?section=queue">Queue</a>
+      <a href="{% url 'doctor-dashboard' %}?section=availability">Availability</a>
+      <div class="portal-user">
+        <span class="doctor-avatar">{{ doctor.user.first_name|default:doctor.user.username|slice:":1"|upper }}</span>
+        <span class="doctor-user-name">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</span>
+        <a class="logout-button" href="{% url 'signin:logout' %}" aria-label="Log out">↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="portal-main">
+    {% if messages %}
+      <div class="message-stack">
+        {% for message in messages %}<div class="notice notice-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+
+    <section class="appointment-detail-heading">
+      <div>
+        <p class="eyebrow">APPOINTMENT REQUEST</p>
+        <h1>{{ appointment.last_name }}, {{ appointment.first_name }}</h1>
+        <p>{{ appointment.specialization }} · {{ appointment.appointment_date|date:"F j, Y" }}</p>
+      </div>
+      <a class="appointment-back-link" href="{% url 'doctor-dashboard' %}?section=appointments&view={{ appointment_view }}">Back to appointments</a>
+    </section>
+
+    <div class="appointment-detail-grid">
+      <section class="content-card appointment-detail-card">
+        <p class="eyebrow">PATIENT</p>
+        <h2>Patient information</h2>
+        <dl class="appointment-detail-list">
+          <div><dt>Name</dt><dd>{{ appointment.first_name }} {{ appointment.middle_name }} {{ appointment.last_name }} {{ appointment.suffix }}</dd></div>
+          <div><dt>Birth date</dt><dd>{{ appointment.birthdate|date:"F j, Y" }}</dd></div>
+          <div><dt>Gender</dt><dd>{{ appointment.gender }}</dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:{{ appointment.email }}">{{ appointment.email }}</a></dd></div>
+          <div><dt>Contact number</dt><dd>{{ appointment.contact_number }}</dd></div>
+          <div><dt>Address</dt><dd>{{ appointment.street }}{% if appointment.street %}, {% endif %}{{ appointment.barangay }}, {{ appointment.municipality }}, {{ appointment.province }}, {{ appointment.region }}</dd></div>
+          <div>
+            <dt>Valid ID</dt>
+            <dd>
+              {% if appointment.valid_id %}
+                <span class="uploaded-id-preview">
+                  <a href="{% url 'doctor-appointment-valid-id' appointment.id %}" target="_blank" rel="noopener" aria-describedby="uploaded-id-preview-{{ appointment.id }}">View uploaded ID</a>
+                  <span class="uploaded-id-preview-card" id="uploaded-id-preview-{{ appointment.id }}" role="tooltip">
+                    <img src="{% url 'doctor-appointment-valid-id' appointment.id %}" alt="Preview of uploaded ID for {{ appointment.patient_name }}" loading="lazy">
+                  </span>
+                </span>
+              {% else %}
+                No ID uploaded
+              {% endif %}
+            </dd>
+          </div>
+          <div><dt>Submitted</dt><dd>{{ appointment.created_at|date:"F j, Y, g:i A" }}</dd></div>
+        </dl>
+
+        <div class="appointment-latest-vitals">
+          <h3>Latest vitals</h3>
+          {% with latest_vital=appointment.latest_vitals|first %}
+            {% if latest_vital %}
+              <dl class="appointment-detail-list">
+                <div><dt>Blood pressure</dt><dd>{{ latest_vital.blood_pressure }} mmHg</dd></div>
+                <div><dt>Heart rate</dt><dd>{{ latest_vital.pulse_rate }} bpm</dd></div>
+                <div><dt>Temperature</dt><dd>{{ latest_vital.temperature }} °C</dd></div>
+                <div><dt>Oxygen saturation</dt><dd>{{ latest_vital.oxygen }}%</dd></div>
+                {% if latest_vital.weight %}<div><dt>Weight</dt><dd>{{ latest_vital.weight }} kg</dd></div>{% endif %}
+                {% if latest_vital.height %}<div><dt>Height</dt><dd>{{ latest_vital.height }} cm</dd></div>{% endif %}
+                {% if latest_vital.notes %}<div><dt>Notes</dt><dd>{{ latest_vital.notes }}</dd></div>{% endif %}
+                <div><dt>Recorded</dt><dd>{{ latest_vital.created_at|date:"F j, Y, g:i A" }}</dd></div>
+              </dl>
+            {% else %}
+              <p>No vitals recorded yet.</p>
+            {% endif %}
+          {% endwith %}
+        </div>
+      </section>
+
+      <section class="content-card appointment-detail-card appointment-scheduling-card">
+        <p class="eyebrow">SCHEDULING</p>
+        <h2>Appointment status and assignment</h2>
+        <form class="doctor-appointment-update-form" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="view" value="{{ appointment_view }}">
+          <div class="appointment-form-field">
+            <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+            {{ form.status }}
+            {% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+          <div class="appointment-form-field">
+            <label for="{{ form.appointment_time.id_for_label }}">Appointment time</label>
+            {{ form.appointment_time }}
+            {% for error in form.appointment_time.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+          <div class="appointment-detail-actions">
+            <button class="accept-button" type="submit">Save appointment</button>
+          </div>
+        </form>
+        <dl class="appointment-detail-list appointment-assignment-details">
+          <div><dt>Doctor</dt><dd>{{ appointment.doctor_name|default:"Not assigned" }}</dd></div>
+          <div><dt>Hospital</dt><dd>{{ appointment.hospital_name|default:doctor.hospital.name }}</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <footer class="portal-footer"><span>Doctor workspace · Patient information is confidential.</span></footer>
+</body>
+</html>

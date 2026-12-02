@@ -11,7 +11,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -785,6 +785,21 @@ def appointment_detail(request, appointment_id):
         "form": form,
         "can_change": request.user.has_perm("appointments.change_appointment"),
     })
+
+
+@staff_member_required
+@permission_required("appointments.view_appointment", raise_exception=True)
+def appointment_valid_id(request, appointment_id):
+    appointment = get_object_or_404(Appointment, pk=appointment_id)
+    if not appointment.valid_id:
+        raise Http404("This appointment has no uploaded ID.")
+
+    file_handle = default_storage.open(appointment.valid_id.name, "rb")
+    return FileResponse(
+        file_handle,
+        as_attachment=False,
+        filename=Path(appointment.valid_id.name).name,
+    )
 
 
 @staff_member_required

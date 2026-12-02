@@ -1,10 +1,13 @@
+from pathlib import Path
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.forms import modelformset_factory
-from django.http import HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -14,7 +17,7 @@ from appointments.models import Appointment
 from files.models import MedicalFile
 from nurse.models import VitalSign
 
-from .forms import AvailabilityForm
+from .forms import AvailabilityForm, DoctorAppointmentUpdateForm
 from .models import Availability, Doctor
 
 
@@ -151,3 +154,70 @@ def accept_appointment(request, appointment_id):
         )
     messages.success(request, f"Appointment for {appointment.first_name} {appointment.last_name} accepted.")
     return HttpResponseRedirect(f"{reverse('doctor-dashboard')}?section=queue")
+
+
+@login_required(login_url="signin:login")
+def doctor_appointment_detail(request, appointment_id):
+    doctor = _doctor_for_user(request.user)
+    appointment_view = request.GET.get("view", request.POST.get("view", "today"))
+    if appointment_view not in {"today", "upcoming", "completed"}:
+        appointment_view = "today"
+    appointment = get_object_or_404(
+        _assigned_appointments(doctor)
+        .select_related("doctor", "doctor__user", "doctor__hospital")
+        .prefetch_related(
+            Prefetch(
+                "vitals",
+                queryset=VitalSign.objects.order_by("-created_at", "-pk")[:1],
+                to_attr="latest_vitals",
+            )
+        ),
+        pk=appointment_id,
+    )
+    form = DoctorAppointmentUpdateForm(initial={
+        "status": appointment.status,
+        "appointment_time": appointment.appointment_time,
+    })
+
+    if request.method == "POST":
+        form = DoctorAppointmentUpdateForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Check the appointment details and try again.")
+        else:
+            with transaction.atomic():
+                appointment = get_object_or_404(
+                    _assigned_appointments(doctor).select_for_update(),
+                    pk=appointment_id,
+                )
+                appointment.status = form.cleaned_data["status"]
+                appointment.appointment_time = form.cleaned_data["appointment_time"]
+                appointment.save(update_fields=("status", "appointment_time"))
+            messages.success(request, "Appointment updated.")
+            return redirect(
+                f"{reverse('doctor-appointment-detail', args=[appointment.pk])}?view={appointment_view}"
+            )
+
+    return render(request, "doctor_portal/appointment_detail.html", {
+        "doctor": doctor,
+        "appointment": appointment,
+        "appointment_view": appointment_view,
+        "form": form,
+    })
+
+
+@login_required(login_url="signin:login")
+def doctor_appointment_valid_id(request, appointment_id):
+    doctor = _doctor_for_user(request.user)
+    appointment = get_object_or_404(
+        _assigned_appointments(doctor),
+        pk=appointment_id,
+    )
+    if not appointment.valid_id:
+        raise Http404("This appointment has no uploaded ID.")
+
+    file_handle = default_storage.open(appointment.valid_id.name, "rb")
+    return FileResponse(
+        file_handle,
+        as_attachment=False,
+        filename=Path(appointment.valid_id.name).name,
+    )

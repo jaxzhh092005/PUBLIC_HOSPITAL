@@ -26,6 +26,11 @@
             <span class="nav-icon" aria-hidden="true">&#9823;</span> Doctors
           </a>
         {% endif %}
+        {% if perms.accounts.view_user %}
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-users' and request.GET.role == 'NURSE' %} active{% endif %}" href="{% url 'admin-users' %}?role=NURSE">
+            <span class="nav-icon" aria-hidden="true">&#9877;</span> Nurses
+          </a>
+        {% endif %}
         {% if perms.appointments.view_appointment %}
           <a class="nav-link{% if request.resolver_match.url_name == 'admin-appointments' or request.resolver_match.url_name == 'admin-appointment-detail' %} active{% endif %}" href="{% url 'admin-appointments' %}">
             <span class="nav-icon" aria-hidden="true">&#9638;</span> Appointments
@@ -44,7 +49,7 @@
 
         <span class="nav-label nav-label-spaced">SYSTEM TOOLS</span>
         {% if perms.accounts.view_user %}
-          <a class="nav-link{% if request.resolver_match.url_name == 'admin-users' or request.resolver_match.url_name == 'admin-user-add' or request.resolver_match.url_name == 'admin-user-edit' %} active{% endif %}" href="{% url 'admin-users' %}">
+          <a class="nav-link{% if request.resolver_match.url_name == 'admin-user-add' or request.resolver_match.url_name == 'admin-user-edit' or request.resolver_match.url_name == 'admin-users' and request.GET.role != 'NURSE' %} active{% endif %}" href="{% url 'admin-users' %}">
             <span class="nav-icon" aria-hidden="true">&#9787;</span> User accounts
           </a>
         {% endif %}

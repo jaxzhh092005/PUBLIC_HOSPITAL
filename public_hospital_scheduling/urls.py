@@ -24,6 +24,7 @@ from public_hospital_scheduling.admin_dashboard import (
     account_list,
     advanced_admin,
     appointment_detail,
+    appointment_valid_id,
     appointment_list,
     dashboard,
     doctor_create,
@@ -43,7 +44,12 @@ from public_hospital_scheduling.admin_dashboard import (
     schedule_edit,
     schedule_list,
 )
-from doctors.portal import accept_appointment, doctor_dashboard
+from doctors.portal import (
+    accept_appointment,
+    doctor_dashboard,
+    doctor_appointment_detail,
+    doctor_appointment_valid_id,
+)
 from nurse.views import NurseDashboardRedirectView
 
 urlpatterns = [
@@ -54,6 +60,11 @@ urlpatterns = [
         'HospitalSchedulingAdmin/appointments/<int:appointment_id>/',
         appointment_detail,
         name='admin-appointment-detail',
+    ),
+    path(
+        'HospitalSchedulingAdmin/appointments/<int:appointment_id>/valid-id/',
+        appointment_valid_id,
+        name='admin-appointment-valid-id',
     ),
     path('HospitalSchedulingAdmin/doctors/', doctor_list, name='admin-doctors'),
     path('HospitalSchedulingAdmin/doctors/add/', doctor_create, name='admin-doctor-add'),
@@ -83,6 +94,16 @@ urlpatterns = [
         'HospitalSchedulingAdmin/doctor/queue/<int:appointment_id>/accept/',
         accept_appointment,
         name='doctor-accept-appointment',
+    ),
+    path(
+        'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/',
+        doctor_appointment_detail,
+        name='doctor-appointment-detail',
+    ),
+    path(
+        'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/valid-id/',
+        doctor_appointment_valid_id,
+        name='doctor-appointment-valid-id',
     ),
     path('admin/', admin.site.urls),
     path('accounts/', include(('accounts.urls', 'accounts'), namespace='accounts')),

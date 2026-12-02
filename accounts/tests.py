@@ -274,6 +274,29 @@ class AccountWorkspaceTests(TestCase):
         self.assertNotContains(response, "Casey")
         self.assertNotContains(response, reverse("admin:accounts_user_changelist"))
 
+    def test_nurses_workspace_link_filters_accounts_to_nurses(self):
+        user_model = get_user_model()
+        user_model.objects.create_user(
+            username="workspace-nurse",
+            first_name="Nora",
+            last_name="Nurse",
+            role="NURSE",
+        )
+        user_model.objects.create_user(
+            username="workspace-doctor",
+            first_name="Drew",
+            last_name="Doctor",
+            role="DOCTOR",
+        )
+
+        response = self.client.get(reverse("admin-users"), {"role": "NURSE"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/HospitalSchedulingAdmin/users/?role=NURSE"')
+        self.assertContains(response, 'class="nav-link active"')
+        self.assertContains(response, "Nora Nurse")
+        self.assertNotContains(response, "Drew Doctor")
+
     def test_account_can_be_created_and_updated_in_custom_workspace(self):
         hospital = Hospital.objects.create(
             name="Nurse Hospital",
