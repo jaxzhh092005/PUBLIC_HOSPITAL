@@ -1,6 +1,16 @@
 from django import forms
 
+from appointments.models import Appointment
+
 from .models import Availability, Doctor
+
+
+class DoctorAppointmentUpdateForm(forms.Form):
+    status = forms.ChoiceField(choices=Appointment.Status.choices)
+    appointment_time = forms.TimeField(
+        required=False,
+        widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+    )
 
 
 class DoctorSearchForm(forms.Form):

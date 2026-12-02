@@ -1,8 +1,10 @@
 from datetime import date, timedelta
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Appointment
@@ -217,6 +219,69 @@ class AppointmentAdminWorkspaceTests(TestCase):
         self.assertEqual(appointment.appointment_time.strftime("%H:%M"), "10:30")
         self.assertEqual(appointment.doctor_name, "Dr. Lee")
         self.assertEqual(appointment.hospital_name, "Central Hospital")
+
+    def test_admin_can_preview_uploaded_appointment_id(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+        self.client.force_login(self.admin)
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                appointment.valid_id.save(
+                    "patient-id.png",
+                    SimpleUploadedFile(
+                        "patient-id.png",
+                        b"test-image-content",
+                        content_type="image/png",
+                    ),
+                    save=True,
+                )
+
+                response = self.client.get(
+                    reverse("admin-appointment-valid-id", args=[appointment.pk])
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("inline", response["Content-Disposition"])
+                self.assertEqual(b"".join(response.streaming_content), b"test-image-content")
+
+    def test_admin_appointment_detail_shows_hover_id_preview(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+        appointment.valid_id = "appointment_ids/patient-id.png"
+        appointment.save(update_fields=("valid_id",))
+
+        response = self.client.get(
+            reverse("admin-appointment-detail", args=[appointment.pk])
+        )
+
+        self.assertContains(response, 'class="uploaded-id-preview-card"')
+        self.assertContains(
+            response,
+            reverse("admin-appointment-valid-id", args=[appointment.pk]),
+        )
+
+    def test_staff_without_appointment_permission_cannot_preview_uploaded_id(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+        staff_user = get_user_model().objects.create_user(
+            username="appointment-reader-no-permission",
+            password="secret123",
+            is_staff=True,
+            role="ADMIN",
+        )
+        self.client.force_login(staff_user)
+
+        response = self.client.get(
+            reverse("admin-appointment-valid-id", args=[appointment.pk])
+        )
+
+        self.assertEqual(response.status_code, 403)
 
     def test_view_only_staff_cannot_update_appointment(self):
         appointment = self.create_appointment(

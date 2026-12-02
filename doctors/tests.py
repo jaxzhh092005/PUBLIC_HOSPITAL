@@ -1,7 +1,9 @@
 from datetime import date, time, timedelta
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -452,9 +454,103 @@ class DoctorPortalTests(TestCase):
             {"section": "appointments"},
         )
 
-        self.assertContains(response, "Latest vitals")
-        self.assertContains(response, "37.25")
-        self.assertContains(response, "118/78")
+        self.assertContains(
+            response,
+            reverse("doctor-appointment-detail", args=[appointment.pk]),
+        )
+        self.assertNotContains(response, "<details class=\"row-details\">")
+
+        detail_response = self.client.get(
+            reverse("doctor-appointment-detail", args=[appointment.pk]),
+            {"view": "today"},
+        )
+        self.assertContains(detail_response, "Patient information")
+        self.assertContains(detail_response, "Appointment status and assignment")
+        self.assertContains(detail_response, "doctors/css/appointment_detail.css")
+        self.assertContains(
+            detail_response,
+            reverse("doctor-appointment-valid-id", args=[appointment.pk]),
+        )
+        self.assertContains(detail_response, 'class="uploaded-id-preview-card"')
+        self.assertContains(detail_response, "Preview of uploaded ID for Taylor Patient")
+        self.assertContains(detail_response, 'name="appointment_time"')
+        self.assertContains(detail_response, "Latest vitals")
+        self.assertContains(detail_response, "37.25")
+        self.assertContains(detail_response, "118/78")
+
+    def test_doctor_can_open_assigned_uploaded_id_inline(self):
+        self.client.force_login(self.user)
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                appointment = self.create_appointment(
+                    doctor=self.doctor,
+                    doctor_name="Dr. Morgan Lee",
+                    valid_id=SimpleUploadedFile(
+                        "patient-id.png",
+                        b"test-image-content",
+                        content_type="image/png",
+                    ),
+                )
+
+                response = self.client.get(
+                    reverse("doctor-appointment-valid-id", args=[appointment.pk])
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("inline", response["Content-Disposition"])
+                self.assertEqual(b"".join(response.streaming_content), b"test-image-content")
+
+    def test_doctor_cannot_open_another_doctors_uploaded_id(self):
+        appointment = self.create_appointment(doctor_name="Dr. Another Doctor")
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("doctor-appointment-valid-id", args=[appointment.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_doctor_can_update_status_of_assigned_appointment(self):
+        appointment = self.create_appointment(
+            appointment_date=timezone.localdate() + timedelta(days=1),
+            doctor=self.doctor,
+            doctor_name="Dr. Morgan Lee",
+            status=Appointment.Status.CONFIRMED,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("doctor-appointment-detail", args=[appointment.pk]),
+            {
+                "status": Appointment.Status.ARRIVED,
+                "appointment_time": "14:30",
+                "view": "upcoming",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            f"{reverse('doctor-appointment-detail', args=[appointment.pk])}?view=upcoming",
+        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.ARRIVED)
+        self.assertEqual(appointment.appointment_time, time(14, 30))
+
+    def test_doctor_cannot_update_another_doctors_appointment(self):
+        appointment = self.create_appointment(
+            doctor_name="Dr. Another Doctor",
+            status=Appointment.Status.CONFIRMED,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("doctor-appointment-detail", args=[appointment.pk]),
+            {"status": Appointment.Status.CANCELLED},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
 
     def test_doctor_queue_only_shows_matching_hospital_and_specialty_requests(self):
         self.create_appointment()

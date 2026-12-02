@@ -101,13 +101,8 @@ button, input, select { font: inherit; }
 .status-confirmed { background: #e4f4eb; color: #28774d; }
 .status-cancelled { background: #fbe9e8; color: #a44642; }
 
-.row-details { position: relative; }
-.row-details summary { list-style: none; }
-.row-details summary::-webkit-details-marker { display: none; }
 .small-button, .accept-button { display: inline-flex; min-height: 29px; align-items: center; justify-content: center; padding: 0 14px; border: 0; border-radius: 6px; background: var(--teal); color: #fff; cursor: pointer; font-size: 9px; font-weight: 700; text-decoration: none; }
 .small-button:hover, .accept-button:hover { background: var(--teal-dark); }
-.details-popover { position: absolute; z-index: 3; top: 34px; right: 0; display: grid; min-width: 210px; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 8px 24px #263b3920; color: #75837f; font-size: 9px; white-space: normal; }
-.details-popover strong { color: #344a45; }
 
 .empty-state { display: grid; justify-items: center; padding: 50px 20px; text-align: center; }
 .empty-icon { display: grid; width: 38px; height: 38px; place-items: center; margin-bottom: 11px; border-radius: 50%; background: #e5f5f1; color: var(--teal); font-size: 16px; font-weight: 700; }

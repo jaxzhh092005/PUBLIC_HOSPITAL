@@ -22,7 +22,21 @@
       <div><dt>Email</dt><dd><a href="mailto:{{ appointment.email }}">{{ appointment.email }}</a></dd></div>
       <div><dt>Contact number</dt><dd>{{ appointment.contact_number }}</dd></div>
       <div><dt>Address</dt><dd>{{ appointment.street }}, {{ appointment.barangay }}, {{ appointment.municipality }}, {{ appointment.province }}, {{ appointment.region }}</dd></div>
-      <div><dt>Valid ID</dt><dd>{% if appointment.valid_id %}<a href="{{ appointment.valid_id.url }}">View uploaded ID</a>{% else %}No ID uploaded{% endif %}</dd></div>
+      <div>
+        <dt>Valid ID</dt>
+        <dd>
+          {% if appointment.valid_id %}
+            <span class="uploaded-id-preview">
+              <a href="{% url 'admin-appointment-valid-id' appointment.id %}" target="_blank" rel="noopener" aria-describedby="uploaded-id-preview-{{ appointment.id }}">View uploaded ID</a>
+              <span class="uploaded-id-preview-card" id="uploaded-id-preview-{{ appointment.id }}" role="tooltip">
+                <img src="{% url 'admin-appointment-valid-id' appointment.id %}" alt="Preview of uploaded ID for {{ appointment.patient_name }}" loading="lazy">
+              </span>
+            </span>
+          {% else %}
+            No ID uploaded
+          {% endif %}
+        </dd>
+      </div>
       <div><dt>Submitted</dt><dd>{{ appointment.created_at|date:"F j, Y, g:i A" }}</dd></div>
     </dl>
   </section>
