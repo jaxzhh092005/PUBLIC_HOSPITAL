@@ -342,7 +342,7 @@ h1 span { color: var(--teal); }
   padding: 0;
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .hotline-list li {
   display: flex;
@@ -353,10 +353,11 @@ h1 span { color: var(--teal); }
   padding: 10px 14px;
   background: #fff;
   border-radius: 10px;
+  font-size: 15px;
 }
 .hl-name {
   min-width: 0;
-  font-weight: 500;
+  font-weight: 400;
 }
 .hl-num {
   font-weight: 700;
