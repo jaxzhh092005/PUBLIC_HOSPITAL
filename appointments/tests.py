@@ -104,6 +104,55 @@ class AppointmentStepFlowTests(TestCase):
             fetch_redirect_response=False,
         )
 
+    def test_information_step_defaults_region_and_province(self):
+        patient = get_user_model().objects.create_user(
+            username="location-patient",
+            email="location-patient@example.com",
+        )
+        self.client.force_login(patient)
+        session = self.client.session
+        session["appointment_date"] = (date.today() + timedelta(days=1)).isoformat()
+        session.save()
+
+        response = self.client.get(reverse("appointments:step3"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'region: "CALABARZON"')
+        self.assertContains(response, 'province: "QUEZON"')
+        self.assertContains(response, "option.value.toLocaleLowerCase()")
+        self.assertContains(response, 'value="location-patient@example.com"')
+
+    def test_information_step_prefills_email_from_logged_in_account(self):
+        patient = get_user_model().objects.create_user(
+            username="email-patient",
+            email="login-email@example.com",
+        )
+        self.client.force_login(patient)
+        session = self.client.session
+        session["appointment_date"] = (date.today() + timedelta(days=1)).isoformat()
+        session["patient_info"] = {
+            "last_name": "Patient",
+            "first_name": "Test",
+            "middle_name": "",
+            "suffix": "",
+            "birthdate": "1990-05-12",
+            "gender": "Female",
+            "email": "old-booking-email@example.com",
+            "contact_number": "09123456789",
+            "region": "CALABARZON",
+            "province": "QUEZON",
+            "municipality": "Lucena",
+            "barangay": "Barangay One",
+            "street": "1 Main Street",
+        }
+        session.save()
+
+        response = self.client.get(reverse("appointments:step3"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="login-email@example.com"')
+        self.assertNotContains(response, 'value="old-booking-email@example.com"')
+
     def test_information_form_rejects_non_digits_in_contact_number(self):
         data = {
             "last_name": "User",

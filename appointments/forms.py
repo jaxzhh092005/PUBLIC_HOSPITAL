@@ -114,7 +114,7 @@ class InformationForm(forms.Form):
     email = forms.EmailField(label="Email", widget=forms.EmailInput(attrs={"class": "field-input"}),
                              error_messages={"required": REQ, "invalid": "Enter a valid email address."})
     contact_number = forms.CharField(
-        label="Contact Number", max_length=12, strip=False,
+        label="Contact Number", max_length=11, strip=False,
                                  widget=_input(
                                      "09XXXXXXXXX", inputmode="numeric", pattern="[0-9]*",
                                      **{"data-digits-only": "true"},

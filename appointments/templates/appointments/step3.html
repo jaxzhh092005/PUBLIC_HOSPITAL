@@ -27,8 +27,8 @@
   // Region > Province > Municipality, loaded from the public PSGC API.
   const API = "https://psgc.gitlab.io/api";
   const saved = {
-    region: "{{ form.region.value|default:''|escapejs }}",
-    province: "{{ form.province.value|default:''|escapejs }}",
+    region: "{{ form.region.value|default:'CALABARZON'|escapejs }}",
+    province: "{{ form.province.value|default:'QUEZON'|escapejs }}",
     municipality: "{{ form.municipality.value|default:''|escapejs }}",
     barangay: "{{ form.barangay.value|default:''|escapejs }}",
   };
@@ -53,7 +53,12 @@
       opt.dataset.code = it.code;
       sel.add(opt);
     });
-    if (wanted) sel.value = wanted;
+    if (wanted) {
+      const match = Array.from(sel.options).find(
+        (option) => option.value.toLocaleLowerCase() === wanted.toLocaleLowerCase()
+      );
+      if (match) sel.value = match.value;
+    }
   }
   function reset(sel, placeholder) { sel.innerHTML = ""; sel.add(new Option(placeholder, "")); }
   function failed(sel) { reset(sel, "Could not load — reload the page"); }
