@@ -160,6 +160,7 @@ def accept_appointment(request, appointment_id):
 def doctor_appointment_detail(request, appointment_id):
     doctor = _doctor_for_user(request.user)
     appointment_view = request.GET.get("view", request.POST.get("view", "today"))
+    is_ajax_request = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     if appointment_view not in {"today", "upcoming", "completed"}:
         appointment_view = "today"
     appointment = get_object_or_404(
@@ -185,24 +186,34 @@ def doctor_appointment_detail(request, appointment_id):
             messages.error(request, "Check the appointment details and try again.")
         else:
             with transaction.atomic():
-                appointment = get_object_or_404(
+                locked_appointment = get_object_or_404(
                     _assigned_appointments(doctor).select_for_update(),
                     pk=appointment_id,
                 )
-                appointment.status = form.cleaned_data["status"]
-                appointment.appointment_time = form.cleaned_data["appointment_time"]
-                appointment.save(update_fields=("status", "appointment_time"))
+                locked_appointment.status = form.cleaned_data["status"]
+                locked_appointment.appointment_time = form.cleaned_data["appointment_time"]
+                locked_appointment.save(update_fields=("status", "appointment_time"))
+            appointment.status = locked_appointment.status
+            appointment.appointment_time = locked_appointment.appointment_time
             messages.success(request, "Appointment updated.")
-            return redirect(
-                f"{reverse('doctor-appointment-detail', args=[appointment.pk])}?view={appointment_view}"
-            )
+            if not is_ajax_request:
+                return redirect(
+                    f"{reverse('doctor-appointment-detail', args=[appointment.pk])}?view={appointment_view}"
+                )
+            form = DoctorAppointmentUpdateForm(initial={
+                "status": appointment.status,
+                "appointment_time": appointment.appointment_time,
+            })
 
-    return render(request, "doctor_portal/appointment_detail.html", {
+    context = {
         "doctor": doctor,
         "appointment": appointment,
         "appointment_view": appointment_view,
         "form": form,
-    })
+    }
+    if request.GET.get("partial") == "1":
+        return render(request, "doctor_portal/appointment_detail_content.html", context)
+    return render(request, "doctor_portal/appointment_detail.html", context)
 
 
 @login_required(login_url="signin:login")

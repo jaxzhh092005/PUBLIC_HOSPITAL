@@ -293,34 +293,36 @@ h1 span { color: var(--teal); }
 
 /* Footer */
 .footer {
-  background: var(--footer);
-  padding: 28px 5vw 36px;
+  background: #fff;
+  border-top: 1px solid #dce5e2;
+  padding: 22px 24px 24px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
-  text-align: center;
+  justify-content: center;
+  gap: 30px 300px;
+  text-align: left;
 }
-.footer h2 { font-size: 14px; font-weight: 700; letter-spacing: .6px; margin-bottom: 8px; }
-.foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; }
-.foot-links a { font-size: 13px; color: #3a4a47; }
-.social { display: flex; gap: 16px; justify-content: center; }
+.footer h2 { font-size: 14px; font-weight: 700; letter-spacing: .2px; margin-bottom: 8px; }
+.foot-links { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px 50px; }
+.foot-links a { font-size: 14px; color: #3a4a47; text-decoration: none; }
+.foot-links a:hover { text-decoration: underline; }
+.social { display: flex; align-items: center; gap: 16px; justify-content: flex-start; }
 .social a {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  color: #fff;
+  width: 24px;
+  height: 24px;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 24px;
   text-decoration: none;
 }
-.s-fb { background: #1877f2; }
-.s-x { background: #000; }
-.s-ig { background: linear-gradient(45deg, #f9ce34, #ee2a7b, #6228d7); }
-.s-yt { background: #e00; }
-.s-in { background: #0a66c2; }
+.s-fb { color: #1877f2; }
+.s-x { color: #000; }
+.s-ig { color: #e1306c; }
+.s-yt { color: #e00; }
+.s-in { color: #0a66c2; }
 
 
 .hotlines {
@@ -331,7 +333,7 @@ h1 span { color: var(--teal); }
   background: #f1fbf8;
 }
 .hotlines h3 {
-  margin: 0 0 12px;
+  margin: 0 0 15px;
   font-family: "Barlow Condensed", sans-serif;
   font-size: 1.5rem;
   color: #e5484d;
@@ -342,17 +344,18 @@ h1 span { color: var(--teal); }
   padding: 0;
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .hotline-list li {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   padding: 10px 14px;
   background: #fff;
   border-radius: 10px;
+  font-size: 15px;
 }
 .hl-name {
   min-width: 0;
@@ -366,7 +369,7 @@ h1 span { color: var(--teal); }
   color: var(--link);
   text-decoration: none;
 }
-.hl-num:hover { text-decoration: underline; }
+
 
 /* Tablet and phone */
 @media (max-width: 900px) {
@@ -381,6 +384,8 @@ h1 span { color: var(--teal); }
   .hospitals { columns: 1; }
   .emergency { grid-template-columns: 1fr; }
   .em-art { display: none; }
+  .footer { flex-direction: column; align-items: center; text-align: center; }
+  .foot-links, .social { justify-content: center; }
   .hotlines { padding: 16px; }
   .hotline-list { grid-template-columns: 1fr; }
   .hotline-list li { align-items: flex-start; }

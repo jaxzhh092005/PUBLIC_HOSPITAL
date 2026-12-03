@@ -10,7 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
-  <link rel="stylesheet" href="{% static 'doctors/css/portal.css' %}">
+  <link rel="stylesheet" href="{% static 'doctors/css/portal.css' %}?v=appointment-modal-2">
+  {% if section == "appointments" %}<link rel="stylesheet" href="{% static 'doctors/css/appointment_detail.css' %}">{% endif %}
 </head>
 <body>
   <header class="navbar portal-header">
@@ -65,7 +66,7 @@
                     <td>{{ appointment.specialization }}</td>
                     <td><span class="status status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
                     <td>
-                      <a class="small-button" href="{% url 'doctor-appointment-detail' appointment.id %}?view={{ appointment_view }}">Open</a>
+                      <a class="small-button" href="{% url 'doctor-appointment-detail' appointment.id %}?view={{ appointment_view }}" data-appointment-open>Open</a>
                     </td>
                   </tr>
                 {% endfor %}
@@ -76,6 +77,12 @@
           <div class="empty-state"><span class="empty-icon" aria-hidden="true">✓</span><h2>No appointments in this list</h2><p>Appointments assigned to you will appear here.</p></div>
         {% endif %}
       </section>
+      <dialog class="appointment-modal" id="appointmentDetailDialog" aria-label="Appointment details">
+        <button class="appointment-modal-close" type="button" aria-label="Close appointment details">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <div class="appointment-modal-content"></div>
+      </dialog>
 
     {% elif section == "queue" %}
       <section class="section-banner">
@@ -185,5 +192,87 @@
     <div class="footer-links"><a href="{% url 'landing' %}">About us</a><a href="{% url 'landing' %}">Privacy policy</a><a href="{% url 'landing' %}">Terms &amp; conditions</a></div>
     <span>© {% now "Y" %} Hospital Schedule · Doctor workspace</span>
   </footer>
+  <script>
+    (() => {
+      const dialog = document.getElementById("appointmentDetailDialog");
+      if (!dialog || typeof dialog.showModal !== "function") return;
+
+      const content = dialog.querySelector(".appointment-modal-content");
+      let detailUrl = "";
+
+      async function loadDetail(url, options = {}) {
+        const response = await fetch(url, {
+          ...options,
+          headers: {
+            "X-Requested-With": "XMLHttpRequest",
+            ...(options.headers || {})
+          }
+        });
+        if (!response.ok) throw new Error(`Request failed (${response.status}).`);
+
+        const html = await response.text();
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        if (!parsed.querySelector(".appointment-detail-heading")) {
+          throw new Error("The appointment details response was incomplete.");
+        }
+        return html;
+      }
+
+      function showError(message) {
+        content.replaceChildren();
+        const error = document.createElement("p");
+        error.className = "appointment-modal-error";
+        error.setAttribute("role", "alert");
+        error.textContent = message;
+        content.append(error);
+      }
+
+      document.addEventListener("click", async event => {
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest("[data-appointment-open]");
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+        event.preventDefault();
+        const url = new URL(link.href);
+        url.searchParams.set("partial", "1");
+        detailUrl = url.toString();
+        content.innerHTML = '<p class="appointment-modal-loading" role="status">Loading appointment details…</p>';
+        dialog.showModal();
+
+        try {
+          content.innerHTML = await loadDetail(detailUrl);
+        } catch (error) {
+          console.error("Could not load appointment details.", error);
+          showError("Could not load appointment details. Please try again.");
+        }
+      });
+
+      dialog.addEventListener("submit", async event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches(".doctor-appointment-update-form")) return;
+
+        event.preventDefault();
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+
+        try {
+          content.innerHTML = await loadDetail(detailUrl, {
+            method: "POST",
+            body: new FormData(form)
+          });
+        } catch (error) {
+          console.error("Could not save appointment changes.", error);
+          showError("Could not save the appointment. Please try again.");
+        } finally {
+          if (submitButton) submitButton.disabled = false;
+        }
+      });
+
+      dialog.querySelector(".appointment-modal-close").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+      });
+    })();
+  </script>
 </body>
 </html>

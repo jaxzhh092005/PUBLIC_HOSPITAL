@@ -458,6 +458,7 @@ class DoctorPortalTests(TestCase):
             response,
             reverse("doctor-appointment-detail", args=[appointment.pk]),
         )
+        self.assertContains(response, "data-appointment-open")
         self.assertNotContains(response, "<details class=\"row-details\">")
 
         detail_response = self.client.get(
@@ -477,6 +478,47 @@ class DoctorPortalTests(TestCase):
         self.assertContains(detail_response, "Latest vitals")
         self.assertContains(detail_response, "37.25")
         self.assertContains(detail_response, "118/78")
+
+    def test_doctor_appointment_modal_loads_detail_fragment(self):
+        appointment = self.create_appointment(
+            doctor=self.doctor,
+            doctor_name="Dr. Morgan Lee",
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("doctor-appointment-detail", args=[appointment.pk]),
+            {"view": "today", "partial": "1"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<!doctype html>")
+        self.assertContains(response, "Patient information")
+        self.assertContains(response, "Appointment status and assignment")
+
+    def test_doctor_can_update_appointment_from_modal(self):
+        appointment = self.create_appointment(
+            doctor=self.doctor,
+            doctor_name="Dr. Morgan Lee",
+            appointment_time=time(9, 0),
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f"{reverse('doctor-appointment-detail', args=[appointment.pk])}?view=today&partial=1",
+            {
+                "status": Appointment.Status.CONFIRMED,
+                "appointment_time": "14:30",
+                "view": "today",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Appointment updated.")
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertEqual(appointment.appointment_time, time(14, 30))
 
     def test_doctor_can_open_assigned_uploaded_id_inline(self):
         self.client.force_login(self.user)
