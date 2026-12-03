@@ -180,9 +180,10 @@ def step3(request):
         return redirect("appointments:step2")
 
     saved = request.session.get("patient_info")
-    initial = None
+    initial = {}
     if saved:
         initial = {**saved, "birthdate": date.fromisoformat(saved["birthdate"])}
+    initial["email"] = request.user.email or initial.get("email", "")
     form = InformationForm(request.POST or None, initial=initial)
 
     if request.method == "POST" and form.is_valid():
