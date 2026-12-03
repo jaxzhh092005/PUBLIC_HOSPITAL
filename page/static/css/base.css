@@ -76,7 +76,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--teal); outline-
 
 /* Footer */
 .site-footer {
-  display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap;
+  display: flex; justify-content: space-between; gap: 30px; flex-wrap: wrap;
   padding: 1.25rem 2rem; border-top: 1px solid var(--border); font-size: .8rem;
 }
 .footer-col h4 { font-size: .75rem; margin-bottom: .5rem; }
