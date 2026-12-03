@@ -135,6 +135,29 @@ class AccountURLTests(TestCase):
 
 
 class AdminAccessTests(TestCase):
+    def test_doctor_create_form_uses_specialization_dropdown(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="admin@example.com",
+            email="admin@example.com",
+            password="secret123",
+        )
+        Hospital.objects.create(
+            name="Central Hospital",
+            address="Main Street",
+            phone="123456789",
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get(reverse("admin-doctor-add"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<select name="specialization"')
+        self.assertContains(response, '<option value="Cardiology">Cardiology</option>')
+        self.assertContains(
+            response,
+            '<option value="OB-Gyn">Obstetrics &amp; Gynecology (OB-Gyn)</option>',
+        )
+
     def test_superuser_can_manage_registered_project_models(self):
         admin_user = get_user_model().objects.create_superuser(
             username="admin@example.com",

@@ -28,6 +28,24 @@ from patients.models import Patient
 
 User = get_user_model()
 
+DOCTOR_SPECIALIZATIONS = (
+    ("General Medicine", "General Medicine"),
+    ("Family Medicine", "Family Medicine"),
+    ("Cardiology", "Cardiology"),
+    ("Dermatology", "Dermatology"),
+    ("Endocrinology", "Endocrinology"),
+    ("ENT", "Ear, Nose & Throat (ENT)"),
+    ("Gastroenterology", "Gastroenterology"),
+    ("Nephrology", "Nephrology"),
+    ("Neurology", "Neurology"),
+    ("OB-Gyn", "Obstetrics & Gynecology (OB-Gyn)"),
+    ("Ophthalmology", "Ophthalmology"),
+    ("Orthopedic Surgery", "Orthopedic Surgery"),
+    ("Pediatrics", "Pediatrics"),
+    ("Pulmonology", "Pulmonology"),
+    ("Urology", "Urology"),
+)
+
 
 class DoctorCreateForm(forms.Form):
     first_name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
@@ -35,7 +53,10 @@ class DoctorCreateForm(forms.Form):
     username = forms.CharField(max_length=150, widget=forms.TextInput(attrs={"autocomplete": "username"}))
     email = forms.EmailField(widget=forms.EmailInput(attrs={"autocomplete": "email"}))
     hospital = forms.ModelChoiceField(queryset=Hospital.objects.none())
-    specialization = forms.CharField(max_length=100)
+    specialization = forms.ChoiceField(
+        choices=(("", "Select a specialization"), *DOCTOR_SPECIALIZATIONS),
+        widget=forms.Select(attrs={"autocomplete": "off"}),
+    )
     license_number = forms.CharField(max_length=50)
     password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     password_confirm = forms.CharField(
