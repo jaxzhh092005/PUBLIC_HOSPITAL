@@ -601,10 +601,9 @@ class NurseViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(
-            response,
-            f'{reverse("nurse:vitals")}?appointment={appointment.pk}',
-        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertRedirects(response, reverse("nurse:vitals"))
         vital = VitalSign.objects.get(appointment=appointment)
         self.assertEqual(vital.recorded_by, self.nurse)
         self.assertEqual(vital.patient, patient)
@@ -630,10 +629,9 @@ class NurseViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(
-            response,
-            f'{reverse("nurse:vitals")}?appointment={appointment.pk}',
-        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertRedirects(response, reverse("nurse:vitals"))
         vital = VitalSign.objects.get(appointment=appointment)
         self.assertIsNone(vital.patient)
         self.assertEqual(vital.recorded_by, self.nurse)

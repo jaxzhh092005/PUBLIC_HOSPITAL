@@ -94,11 +94,31 @@ button, input, select { font: inherit; }
 .portal-table tbody tr:last-child td { border-bottom: 0; }
 .portal-table td strong { display: block; color: #344a45; font-size: 10px; font-weight: 650; }
 .portal-table td small { display: block; margin-top: 3px; color: #98a39f; font-size: 9px; }
+.appointments-table { table-layout: fixed; }
+.appointments-table th:nth-child(1),
+.appointments-table td:nth-child(1) { width: 16%; }
+.appointments-table th:nth-child(2),
+.appointments-table td:nth-child(2) { width: 30%; }
+.appointments-table th:nth-child(3),
+.appointments-table td:nth-child(3) { width: 24%; }
+.appointments-table th:nth-child(4),
+.appointments-table td:nth-child(4) { width: 16%; }
+.appointments-table th:nth-child(5),
+.appointments-table td:nth-child(5) { width: 14%; }
+.appointments-table tbody tr { height: 76px; }
+.appointments-table td { vertical-align: middle; }
+.appointments-table td:nth-child(2) strong,
+.appointments-table td:nth-child(2) small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .time-cell { color: #415651 !important; font-weight: 700; white-space: nowrap; }
 
 .status { display: inline-flex; padding: 4px 8px; border-radius: 999px; background: #edf2f2; color: #62726e; font-size: 8px; font-weight: 700; white-space: nowrap; }
 .status-pending { background: #fff3dc; color: #94640f; }
 .status-confirmed { background: #e4f4eb; color: #28774d; }
+.status-accepted { background: #e4f4eb; color: #28774d; }
 .status-cancelled { background: #fbe9e8; color: #a44642; }
 
 .small-button, .accept-button { display: inline-flex; min-height: 29px; align-items: center; justify-content: center; padding: 0 14px; border: 0; border-radius: 6px; background: var(--teal); color: #fff; cursor: pointer; font-size: 9px; font-weight: 700; text-decoration: none; }
@@ -175,6 +195,208 @@ button, input, select { font: inherit; }
 .file-open { font-size: 9px; font-weight: 700; }
 .muted-copy { padding: 0 19px 18px; color: #929e9a; font-size: 10px; }
 
+.doctor-records-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: 16px;
+  min-height: 330px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: normal;
+}
+.doctor-records-list,
+.doctor-record-detail {
+  min-width: 0;
+  min-height: 330px;
+  padding: 20px 22px;
+  border: 1px solid #e9eeec;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 15px #1f393508;
+}
+.doctor-record-search {
+  display: flex;
+  width: 88%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  padding: 0 11px;
+  border: 1.5px solid #0aa39a;
+  border-radius: 7px;
+  color: #6e817d;
+}
+.doctor-record-search input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #263b39;
+  font-size: 11px;
+}
+.doctor-record-search input::placeholder { color: #8fa09c; }
+.doctor-patient-list { display: grid; }
+.doctor-patient-row {
+  display: grid;
+  gap: 3px;
+  padding: 10px 0;
+  border-bottom: 1px solid #dfe7e5;
+  text-decoration: none;
+}
+.doctor-patient-row strong { color: #344a45; font-size: 12px; font-weight: 650; }
+.doctor-patient-row span { color: #929e9a; font-size: 11px; }
+.doctor-patient-row:hover strong,
+.doctor-patient-row.is-selected strong { color: #008f83; }
+.doctor-record-empty { padding: 10px 0; margin: 0; color: #929e9a; font-size: 11px; }
+.doctor-record-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.doctor-record-heading h2 { margin: 0; color: #263b39; font-size: 16px; font-weight: 700; }
+.doctor-record-heading p { margin: 3px 0 0; color: #82908e; font-size: 10px; text-transform: uppercase; }
+.doctor-record-heading .status { margin-top: 5px; padding: 5px 9px; font-size: 9px; }
+.doctor-record-actions { display: flex; gap: 7px; }
+.doctor-record-action {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+  border: 1px solid #b7dcd6;
+  border-radius: 8px;
+  background: #fff;
+  color: #087c71;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.doctor-record-action:last-child { border-color: #008f83; background: #008f83; color: #fff; }
+.doctor-record-action:disabled { opacity: .55; cursor: default; }
+.doctor-record-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 0 0 10px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid #e7eceb;
+}
+.doctor-record-tabs a {
+  min-height: 34px;
+  padding: 8px 15px;
+  border: 1px solid #b7dcd6;
+  border-radius: 999px;
+  color: #427a73;
+  font-size: 11px;
+  text-decoration: none;
+}
+.doctor-record-tabs a:hover,
+.doctor-record-tabs a.active { border-color: #008f83; background: #008f83; color: #fff; }
+.doctor-history-row {
+  display: grid;
+  gap: 4px;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf1ef;
+  color: #687874;
+  font-size: 11px;
+}
+.doctor-history-row strong { color: #344a45; font-size: 11px; }
+.doctor-history-row span { color: #929e9a; }
+.doctor-record-file {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+  border-bottom: 1px solid #edf1ef;
+  color: #687874;
+  font-size: 9px;
+  text-decoration: none;
+}
+.doctor-record-file strong { color: #344a45; }
+.doctor-record-file span { color: #008f83; }
+.doctor-record-empty-detail { display: grid; place-items: center; min-height: 220px; text-align: center; }
+.doctor-record-empty-detail h2 { margin: 0 0 5px; color: #455954; font-size: 13px; }
+.doctor-record-empty-detail p { margin: 0; color: #929e9a; font-size: 9px; }
+.doctor-prescription-saved { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid #edf1ef; }
+.doctor-prescription-saved strong { color: #344a45; }
+.doctor-prescription-saved p { margin: 0; color: #687874; font-size: 9px; }
+
+.prescription-dialog {
+  width: min(660px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  overflow: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #263b39;
+  box-shadow: 0 18px 60px #102c2880;
+}
+.prescription-dialog::backdrop { background: rgba(23, 50, 47, .38); backdrop-filter: blur(3px); }
+.prescription-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(180px, .68fr); }
+.prescription-editor { min-width: 0; padding: 15px 17px 12px; }
+.prescription-topline { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; color: #263b39; font-size: 9px; }
+.prescription-badge { padding: 2px 6px; border-radius: 999px; background: #fff1cd; color: #8a6418; font-size: 8px; }
+.prescription-editor h2,
+.prescription-preview h2 { margin: 0 0 8px; color: #263b39; font-size: 12px; }
+.prescription-field { display: grid; gap: 4px; color: #596e69; font-size: 9px; }
+.prescription-allergy-field { margin-bottom: 10px; }
+.prescription-field input,
+.prescription-field textarea,
+.prescription-medication-grid input,
+.prescription-medication-grid select {
+  width: 100%;
+  height: 28px;
+  padding: 5px 8px;
+  border: 1px solid #d9e5e2;
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  color: #263b39;
+  font-size: 9px;
+}
+.prescription-field textarea { height: 55px; resize: vertical; }
+.prescription-field input:focus,
+.prescription-field textarea:focus,
+.prescription-medication-grid input:focus,
+.prescription-medication-grid select:focus { border-color: #008f83; box-shadow: 0 0 0 2px #008f8318; }
+.prescription-medications { display: grid; gap: 7px; }
+.prescription-medication { padding: 10px 11px; border: 1px solid #dfeae7; border-radius: 8px; }
+.prescription-medication-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.prescription-medication-heading strong { color: #263b39; font-size: 10px; }
+.prescription-remove { min-height: 21px; padding: 0 8px; border: 1px solid #b7dcd6; border-radius: 999px; background: #fff; color: #087c71; font-size: 8px; cursor: pointer; }
+.prescription-medication-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+.prescription-medication-grid label { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 5px; color: #596e69; font-size: 8px; }
+.prescription-medication-grid label:nth-child(1),
+.prescription-medication-grid label:nth-child(2) { grid-column: auto; grid-template-columns: 82px minmax(0, 1fr); }
+.prescription-add { min-height: 24px; margin: 9px 0 10px; padding: 0 10px; border: 1px solid #008f83; border-radius: 6px; background: #fff; color: #087c71; font-size: 9px; font-weight: 700; cursor: pointer; }
+.prescription-editor > .prescription-field + .prescription-field { margin-top: 8px; }
+.prescription-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+.prescription-actions button { min-height: 25px; padding: 0 10px; border-radius: 6px; font-size: 8px; font-weight: 700; cursor: pointer; }
+.prescription-cancel { border: 1px solid #008f83; background: #fff; color: #087c71; }
+.prescription-secondary { border: 1px solid #008f83; background: #fff; color: #087c71; }
+.prescription-send { border: 1px solid #008f83; background: #008f83; color: #fff; }
+.prescription-notice { margin: 6px 0 0; color: #929e9a; font-size: 8px; text-align: right; }
+.prescription-preview { padding: 15px 12px; border-left: 1px solid #edf1ef; background: #fafcfb; }
+.prescription-preview > p { margin: -5px 0 9px; color: #929e9a; font-size: 8px; }
+.prescription-preview-paper { min-height: 210px; padding: 10px; border: 1px solid #edf1ef; border-radius: 7px; background: #fff; }
+.prescription-preview-heading { display: flex; align-items: flex-start; justify-content: space-between; color: #687874; font-size: 7px; }
+.prescription-preview-heading strong { display: block; margin-top: 3px; color: #263b39; font-size: 8px; }
+.prescription-preview-heading b { color: #008f83; font-family: Georgia, serif; font-size: 25px; }
+.prescription-preview-paper > div[id] { margin-top: 10px; }
+.prescription-preview-paper > div[id] p { margin: 0 0 6px; color: #263b39; font-size: 8px; font-weight: 700; }
+.prescription-preview-paper > div[id] p span { color: #687874; font-size: 7px; font-weight: 400; }
+.prescription-preview-instructions { margin-top: 8px; color: #263b39; font-size: 8px; }
+.prescription-preview-instructions strong { display: block; }
+.prescription-preview-instructions p { margin: 2px 0 7px; color: #687874; font-size: 7px; }
+
 .availability-card { padding: 0 18px 17px; }
 .availability-intro { padding-right: 1px; padding-left: 1px; }
 .availability-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(135px, .75fr) minmax(135px, .75fr) minmax(115px, .65fr) 70px; align-items: center; gap: 12px; min-height: 49px; border-top: 1px solid #edf1ef; }
@@ -204,6 +426,7 @@ button, input, select { font: inherit; }
 @media (max-width: 800px) {
   .portal-brand { flex-basis: auto; }
   .portal-main { width: calc(100% - 28px); padding-top: 20px; }
+  .doctor-records-grid { grid-template-columns: minmax(210px, .58fr) minmax(0, 1fr); }
   .availability-row { grid-template-columns: minmax(105px, 1fr) minmax(115px, 1fr) minmax(115px, 1fr) 60px; gap: 7px; padding: 7px 0; }
   .slot-field, .remove-field { grid-column: 2 / -1; }
   .remove-field { justify-self: start; }
@@ -212,6 +435,19 @@ button, input, select { font: inherit; }
 @media (max-width: 560px) {
   .doctor-user-name { display: none; }
   .portal-main { width: calc(100% - 20px); }
+  .doctor-records-grid { grid-template-columns: 1fr; }
+  .doctor-records-list,
+  .doctor-record-detail { min-height: 0; }
+  .doctor-record-search { width: 100%; }
+  .doctor-record-heading { align-items: stretch; flex-direction: column; }
+  .doctor-record-actions { align-self: stretch; }
+  .prescription-dialog { width: calc(100vw - 20px); max-height: calc(100vh - 20px); }
+  .prescription-layout { grid-template-columns: 1fr; }
+  .prescription-preview { border-top: 1px solid #edf1ef; border-left: 0; }
+  .prescription-medication-grid { grid-template-columns: 1fr; }
+  .prescription-medication-grid label,
+  .prescription-medication-grid label:nth-child(1),
+  .prescription-medication-grid label:nth-child(2) { grid-template-columns: 82px minmax(0, 1fr); }
   .appointment-modal { width: calc(100vw - 20px); max-height: calc(100vh - 20px); padding: 14px; }
   .section-banner { align-items: flex-start; flex-direction: column; padding: 14px 16px; }
   .banner-date, .banner-note, .queue-count { align-self: flex-start; }
@@ -226,4 +462,101 @@ button, input, select { font: inherit; }
   .slot-field, .remove-field { grid-column: auto; }
   .availability-actions { align-items: stretch; flex-direction: column; }
   .portal-footer { align-items: flex-start; flex-direction: column; padding: 14px; }
+}
+
+/* Slightly larger desktop workspace for doctor portals */
+@media (min-width: 561px) {
+  .portal-main {
+    width: min(1120px, calc(100% - 44px));
+  }
+
+  .section-banner {
+    min-height: 86px;
+  }
+
+  .section-banner h1 {
+    font-size: 21px;
+  }
+
+  .section-banner p,
+  .banner-date,
+  .banner-note,
+  .queue-count {
+    font-size: 11px;
+  }
+
+  .portal-table th {
+    padding: 14px 19px;
+    font-size: 10px;
+  }
+
+  .portal-table td {
+    padding: 13px 19px;
+    font-size: 12px;
+  }
+
+  .portal-table td strong {
+    font-size: 12px;
+  }
+
+  .portal-table td small,
+  .contact-link {
+    font-size: 10px;
+  }
+
+  .subnav a,
+  .small-button,
+  .accept-button {
+    min-height: 34px;
+    font-size: 10px;
+  }
+
+  .queue-row {
+    min-height: 78px;
+  }
+
+  .queue-patient strong {
+    font-size: 12px;
+  }
+
+  .queue-patient small {
+    font-size: 10px;
+  }
+
+  .records-heading,
+  .availability-intro {
+    padding: 20px 21px;
+  }
+
+  .records-heading h2,
+  .availability-intro h2 {
+    font-size: 15px;
+  }
+
+  .records-heading p,
+  .availability-intro p {
+    font-size: 10px;
+  }
+
+  .search-form input,
+  .search-form button {
+    height: 38px;
+    font-size: 10px;
+  }
+
+  .availability-row {
+    min-height: 58px;
+  }
+
+  .availability-day select,
+  .time-field input {
+    height: 34px;
+    font-size: 10px;
+  }
+
+  .time-field,
+  .remove-field,
+  .availability-actions p {
+    font-size: 10px;
+  }
 }

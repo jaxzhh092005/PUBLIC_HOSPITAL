@@ -49,6 +49,7 @@ from doctors.portal import (
     doctor_dashboard,
     doctor_appointment_detail,
     doctor_appointment_valid_id,
+    save_prescription,
 )
 from nurse.views import NurseDashboardRedirectView
 
@@ -99,6 +100,11 @@ urlpatterns = [
         'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/',
         doctor_appointment_detail,
         name='doctor-appointment-detail',
+    ),
+    path(
+        'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/prescription/',
+        save_prescription,
+        name='doctor-save-prescription',
     ),
     path(
         'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/valid-id/',

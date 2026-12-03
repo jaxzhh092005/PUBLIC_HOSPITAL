@@ -18,6 +18,28 @@ class Doctor(models.Model):
         return f"Dr. {self.user.get_full_name() or self.user.username}"
 
 
+class Prescription(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENT = "sent", "Sent"
+
+    doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE, related_name="prescriptions")
+    appointment = models.ForeignKey(
+        "appointments.Appointment",
+        on_delete=models.CASCADE,
+        related_name="prescriptions",
+    )
+    allergies = models.TextField(blank=True, default="")
+    medications = models.JSONField(default=list, blank=True)
+    instructions = models.TextField(blank=True, default="")
+    diagnosis = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
 class Availability(models.Model):
 
     DAYS = (

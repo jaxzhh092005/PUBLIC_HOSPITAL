@@ -56,15 +56,15 @@
         </nav>
         {% if appointments %}
           <div class="table-wrap">
-            <table class="portal-table">
+            <table class="portal-table appointments-table">
               <thead><tr><th>Time</th><th>Patient</th><th>Reason for visit</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 {% for appointment in appointments %}
-                  <tr>
+                  <tr data-appointment-id="{{ appointment.pk }}">
                     <td class="time-cell">{% if appointment.appointment_time %}{{ appointment.appointment_time|time:"g:i A" }}{% else %}Time TBD{% endif %}</td>
                     <td><strong>{{ appointment.first_name }} {{ appointment.last_name }}</strong><small>{{ appointment.email }}</small></td>
                     <td>{{ appointment.specialization }}</td>
-                    <td><span class="status status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
+                    <td><span class="status status-{{ appointment.status }}" data-appointment-status>{{ appointment.get_status_display }}</span></td>
                     <td>
                       <a class="small-button" href="{% url 'doctor-appointment-detail' appointment.id %}?view={{ appointment_view }}" data-appointment-open>Open</a>
                     </td>
@@ -114,52 +114,188 @@
         <div><h1>Patient records</h1><p>Appointment history and files for patients assigned to you</p></div>
         <span class="banner-note">Private care workspace</span>
       </section>
-      <section class="content-card">
-        <div class="records-heading"><div><h2>Visit history</h2><p>Patients from your assigned appointments</p></div>
-          <form class="search-form" method="get">
+      <div class="doctor-records-grid">
+        <aside class="doctor-records-list" aria-label="Patient search">
+          <form class="doctor-record-search" method="get">
             <input type="hidden" name="section" value="records">
-            <label class="sr-only" for="record-search">Search patient records</label>
-            <input id="record-search" type="search" name="q" value="{{ search }}" placeholder="Search patient name or email">
-            <button type="submit">Search</button>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label class="sr-only" for="record-search">Search patient name or ID</label>
+            <input id="record-search" type="search" name="q" value="{{ search }}" placeholder="Search Patient Name or Patient ID...">
           </form>
-        </div>
-        {% if records %}
-          <div class="table-wrap">
-            <table class="portal-table">
-              <thead><tr><th>Patient</th><th>Visit date</th><th>Specialty</th><th>Status</th><th>Contact</th></tr></thead>
-              <tbody>
-                {% for record in records %}
-                  <tr>
-                    <td><strong>{{ record.first_name }} {{ record.last_name }}</strong><small>{{ record.gender }} · Born {{ record.birthdate|date:"M j, Y" }}</small></td>
-                    <td>{{ record.appointment_date|date:"M j, Y" }}</td>
-                    <td>{{ record.specialization }}</td>
-                    <td><span class="status status-{{ record.status }}">{{ record.get_status_display }}</span></td>
-                    <td><a class="contact-link" href="mailto:{{ record.email }}">{{ record.email }}</a><small>{{ record.contact_number }}</small></td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        {% else %}
-          <div class="empty-state"><span class="empty-icon" aria-hidden="true">+</span><h2>No patient history yet</h2><p>Assigned appointments will appear in this record list.</p></div>
-        {% endif %}
-      </section>
-      <section class="content-card files-card">
-        <div class="records-heading"><div><h2>Patient files</h2><p>Files linked to patients from your appointments</p></div></div>
-        {% if medical_files %}
-          <div class="file-list">
-            {% for file in medical_files %}
-              <a class="file-row" href="{{ file.document.url }}" target="_blank" rel="noopener">
-                <span class="file-icon" aria-hidden="true">&#9776;</span>
-                <span><strong>{{ file.patient.user.get_full_name|default:file.patient.user.username }}</strong><small>{{ file.get_file_type_display }} · Uploaded {{ file.uploaded_at|date:"M j, Y" }}</small></span>
-                <span class="file-open">Open file &rarr;</span>
+          <div class="doctor-patient-list">
+            {% for record in records %}
+              <a class="doctor-patient-row{% if selected_record.pk == record.pk %} is-selected{% endif %}"
+                 href="?section=records&amp;record={{ record.pk }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}&amp;tab={{ record_tab }}"
+                 data-patient-name="{{ record.patient_name|lower }}">
+                <strong>{{ record.patient_name }}</strong>
+                {% if record.appointment_time %}
+                  <span>seen {{ record.appointment_date|date:"M j, Y" }} · {{ record.appointment_time|time:"g:i A" }}</span>
+                {% else %}
+                  <span>seen {{ record.appointment_date|date:"M j, Y" }}</span>
+                {% endif %}
               </a>
+            {% empty %}
+              <p class="doctor-record-empty">No patient records found.</p>
             {% endfor %}
+            <p class="doctor-record-empty" id="doctorRecordNoMatch" hidden>No patients match that search.</p>
           </div>
-        {% else %}
-          <p class="muted-copy">There are no uploaded patient files linked to your appointments.</p>
-        {% endif %}
-      </section>
+        </aside>
+
+        <section class="doctor-record-detail" aria-label="Patient record details">
+          {% if selected_record %}
+            <div class="doctor-record-heading">
+              <div>
+                <h2>{{ selected_record.patient_name }}</h2>
+                <p>ID: {{ selected_record.pk|stringformat:"07d" }}</p>
+                <span class="status status-{{ selected_record.status }}">{{ selected_record.get_status_display }}</span>
+              </div>
+              <div class="doctor-record-actions">
+                <button type="button" class="doctor-record-action" disabled title="Notes can be added from the appointment workspace">Add note</button>
+                <button type="button" class="doctor-record-action" data-prescription-open>Write prescription</button>
+              </div>
+            </div>
+            <nav class="doctor-record-tabs" aria-label="Patient record sections">
+              <a href="?section=records&amp;record={{ selected_record.pk }}&amp;tab=history{% if search %}&amp;q={{ search|urlencode }}{% endif %}" {% if record_tab == "history" %}class="active" aria-current="page"{% endif %}>History</a>
+              <a href="?section=records&amp;record={{ selected_record.pk }}&amp;tab=prescription{% if search %}&amp;q={{ search|urlencode }}{% endif %}" {% if record_tab == "prescription" %}class="active" aria-current="page"{% endif %}>Prescription</a>
+              <a href="?section=records&amp;record={{ selected_record.pk }}&amp;tab=lab{% if search %}&amp;q={{ search|urlencode }}{% endif %}" {% if record_tab == "lab" %}class="active" aria-current="page"{% endif %}>Lab Results</a>
+              <a href="?section=records&amp;record={{ selected_record.pk }}&amp;tab=notes{% if search %}&amp;q={{ search|urlencode }}{% endif %}" {% if record_tab == "notes" %}class="active" aria-current="page"{% endif %}>Notes</a>
+            </nav>
+
+            <div class="doctor-record-content">
+              {% if record_tab == "history" %}
+                {% if selected_history %}
+                  {% for visit in selected_history %}
+                    <div class="doctor-history-row">
+                      <strong>{{ visit.appointment_date|date:"M j, Y" }} | {{ visit.specialization }}</strong>
+                      <span>{{ visit.reason|default:"Visit summary unavailable" }}</span>
+                    </div>
+                  {% endfor %}
+                {% else %}
+                  <p class="doctor-record-empty">No visit history recorded.</p>
+                {% endif %}
+              {% elif record_tab == "prescription" %}
+                {% if selected_prescription %}
+                  <div class="doctor-prescription-saved">
+                    <strong>{{ selected_prescription.status|title }} prescription</strong>
+                    {% for medicine in selected_prescription.medications %}
+                      <p>{{ medicine.name }}{% if medicine.dosage %} · {{ medicine.dosage }}{% endif %}{% if medicine.frequency %} · {{ medicine.frequency }}{% endif %}</p>
+                    {% endfor %}
+                    {% if selected_prescription.instructions %}<p>{{ selected_prescription.instructions }}</p>{% endif %}
+                  </div>
+                {% endif %}
+                {% for file in prescription_files %}
+                  <a class="doctor-record-file" href="{{ file.document.url }}" target="_blank" rel="noopener"><strong>Prescription</strong><span>Uploaded {{ file.uploaded_at|date:"M j, Y" }} · Open file</span></a>
+                {% empty %}
+                  <p class="doctor-record-empty">No prescriptions recorded.</p>
+                {% endfor %}
+              {% elif record_tab == "lab" %}
+                {% for file in lab_files %}
+                  <a class="doctor-record-file" href="{{ file.document.url }}" target="_blank" rel="noopener"><strong>{{ file.get_file_type_display }}</strong><span>Uploaded {{ file.uploaded_at|date:"M j, Y" }} · Open file</span></a>
+                {% empty %}
+                  <p class="doctor-record-empty">No lab results recorded.</p>
+                {% endfor %}
+              {% else %}
+                {% for note in selected_notes %}
+                  <div class="doctor-history-row">
+                    <strong>{{ note.created_at|date:"M j, Y" }} · {{ note.author.user.get_full_name|default:note.author.user.username }}</strong>
+                    <span>{{ note.text }}</span>
+                  </div>
+                {% empty %}
+                  {% for vital in selected_vitals %}
+                    {% if vital.notes %}
+                      <div class="doctor-history-row"><strong>Vitals note · {{ vital.created_at|date:"M j, Y" }}</strong><span>{{ vital.notes }}</span></div>
+                    {% endif %}
+                  {% empty %}
+                    <p class="doctor-record-empty">No notes recorded.</p>
+                  {% endfor %}
+                {% endfor %}
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="doctor-record-empty-detail"><h2>Select a patient</h2><p>Choose a patient from the list to review their record.</p></div>
+          {% endif %}
+        </section>
+      </div>
+
+      {% if selected_record %}
+        <dialog class="prescription-dialog" id="prescriptionDialog" aria-labelledby="prescriptionTitle">
+          <form class="prescription-layout" method="post" action="{% url 'doctor-save-prescription' selected_record.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="medications" id="prescriptionMedications">
+            <input type="hidden" name="status" id="prescriptionStatus" value="draft">
+
+            <section class="prescription-editor">
+              <div class="prescription-topline">
+                <span>Allergies</span>
+                <span class="prescription-badge">None recorded</span>
+              </div>
+              <div class="prescription-field prescription-allergy-field">
+                <label for="prescriptionAllergies">Allergies</label>
+                <input id="prescriptionAllergies" name="allergies" value="{{ selected_prescription.allergies|default:'' }}" placeholder="Enter allergies or none">
+              </div>
+
+              <h2 id="prescriptionTitle">Medications</h2>
+              <div class="prescription-medications" id="prescriptionMedicationsList">
+                <article class="prescription-medication" data-medication>
+                  <div class="prescription-medication-heading">
+                    <strong>Medication 1</strong>
+                    <button type="button" class="prescription-remove" data-remove-medication>Remove</button>
+                  </div>
+                  <div class="prescription-medication-grid">
+                    <label><span>Medication name *</span><input name="medicine_name" required placeholder="e.g. Amoxicillin"></label>
+                    <label><span>Dosage *</span><input name="medicine_dosage" required placeholder="e.g. 500 mg"></label>
+                    <label><span>Frequency *</span><select name="medicine_frequency" required><option value="">Select frequency</option><option>Once daily</option><option>Twice daily</option><option>Three times daily</option><option>Every 6 hours</option><option>As needed</option></select></label>
+                    <label><span>Duration *</span><input name="medicine_duration" required placeholder="e.g. 7 days"></label>
+                    <label><span>Quantity *</span><input name="medicine_quantity" required placeholder="e.g. 21 capsules"></label>
+                  </div>
+                </article>
+                <article class="prescription-medication" data-medication>
+                  <div class="prescription-medication-heading">
+                    <strong>Medication 2</strong>
+                    <button type="button" class="prescription-remove" data-remove-medication>Remove</button>
+                  </div>
+                  <div class="prescription-medication-grid">
+                    <label><span>Medication name *</span><input name="medicine_name" placeholder="e.g. Amoxicillin"></label>
+                    <label><span>Dosage *</span><input name="medicine_dosage" placeholder="e.g. 500 mg"></label>
+                    <label><span>Frequency *</span><select name="medicine_frequency"><option value="">Select frequency</option><option>Once daily</option><option>Twice daily</option><option>Three times daily</option><option>Every 6 hours</option><option>As needed</option></select></label>
+                    <label><span>Duration *</span><input name="medicine_duration" placeholder="e.g. 7 days"></label>
+                    <label><span>Quantity *</span><input name="medicine_quantity" placeholder="e.g. 21 capsules"></label>
+                  </div>
+                </article>
+              </div>
+              <button type="button" class="prescription-add" id="prescriptionAddMedication">+ Add medication</button>
+
+              <label class="prescription-field" for="prescriptionInstructions"><span>Instructions for the patient</span><textarea id="prescriptionInstructions" name="instructions" placeholder="e.g. Take after meals. Finish the full course.">{{ selected_prescription.instructions|default:'' }}</textarea></label>
+              <label class="prescription-field" for="prescriptionDiagnosis"><span>Diagnosis (optional)</span><input id="prescriptionDiagnosis" name="diagnosis" value="{{ selected_prescription.diagnosis|default:'' }}" placeholder="Shown only in the record"></label>
+
+              <div class="prescription-actions">
+                <button type="button" class="prescription-cancel" data-prescription-close>Cancel</button>
+                <button type="submit" class="prescription-secondary" data-prescription-status="draft">Save draft</button>
+                <button type="submit" class="prescription-send" data-prescription-status="sent">Send to patient</button>
+              </div>
+              <p class="prescription-notice">The patient sees it in Files, under Prescription.</p>
+            </section>
+
+            <aside class="prescription-preview">
+              <h2>Preview</h2>
+              <p>What the patient will see</p>
+              <div class="prescription-preview-paper">
+                <div class="prescription-preview-heading"><span>HOSPITAL SCHEDULE<br><strong>{{ selected_record.patient_name }}</strong> / {{ selected_record.pk|stringformat:"04d" }}</span><b>Rx</b></div>
+                <div id="prescriptionPreviewMedications">
+                  <p>[Medication 1] · [Dosage]<br><span>[Frequency] · [Duration] · Qty [Quantity]</span></p>
+                  <p>[Medication 2] · [Dosage]<br><span>[Frequency] · [Duration] · Qty [Quantity]</span></p>
+                </div>
+                <div class="prescription-preview-instructions">
+                  <strong>Instructions</strong>
+                  <p id="prescriptionPreviewInstructions">[Instructions for the patient]</p>
+                  <strong>Rx ID</strong>
+                  <p>[License number] · [Date]</p>
+                </div>
+              </div>
+            </aside>
+          </form>
+        </dialog>
+      {% endif %}
 
     {% else %}
       <section class="section-banner">
@@ -227,6 +363,19 @@
         content.append(error);
       }
 
+      function updateAppointmentRow(html) {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        const state = parsed.querySelector("[data-appointment-state]");
+        if (!state) return;
+
+        const row = document.querySelector(`[data-appointment-id="${state.dataset.appointmentId}"]`);
+        const badge = row?.querySelector("[data-appointment-status]");
+        if (!badge) return;
+
+        badge.className = `status status-${state.dataset.status}`;
+        badge.textContent = state.dataset.statusDisplay;
+      }
+
       document.addEventListener("click", async event => {
         if (!(event.target instanceof Element)) return;
         const link = event.target.closest("[data-appointment-open]");
@@ -256,10 +405,12 @@
         if (submitButton) submitButton.disabled = true;
 
         try {
-          content.innerHTML = await loadDetail(detailUrl, {
+          const html = await loadDetail(detailUrl, {
             method: "POST",
             body: new FormData(form)
           });
+          updateAppointmentRow(html);
+          content.innerHTML = html;
         } catch (error) {
           console.error("Could not save appointment changes.", error);
           showError("Could not save the appointment. Please try again.");
@@ -272,6 +423,105 @@
       dialog.addEventListener("click", event => {
         if (event.target === dialog) dialog.close();
       });
+    })();
+
+    (() => {
+      const dialog = document.getElementById("prescriptionDialog");
+      if (!dialog) return;
+
+      const openButton = document.querySelector("[data-prescription-open]");
+      const closeButtons = dialog.querySelectorAll("[data-prescription-close]");
+      const list = dialog.querySelector("#prescriptionMedicationsList");
+      const addButton = dialog.querySelector("#prescriptionAddMedication");
+      const preview = dialog.querySelector("#prescriptionPreviewMedications");
+      const hiddenMedications = dialog.querySelector("#prescriptionMedications");
+      const instructions = dialog.querySelector("#prescriptionInstructions");
+      const instructionsPreview = dialog.querySelector("#prescriptionPreviewInstructions");
+
+      openButton?.addEventListener("click", () => dialog.showModal());
+      closeButtons.forEach(button => button.addEventListener("click", () => dialog.close()));
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+      });
+
+      function renumberMedications() {
+        list.querySelectorAll("[data-medication]").forEach((item, index) => {
+          item.querySelector(".prescription-medication-heading strong").textContent = `Medication ${index + 1}`;
+        });
+      }
+
+      function collectMedications() {
+        return Array.from(list.querySelectorAll("[data-medication]")).map(item => ({
+          name: item.querySelector('[name="medicine_name"]')?.value.trim() || "",
+          dosage: item.querySelector('[name="medicine_dosage"]')?.value.trim() || "",
+          frequency: item.querySelector('[name="medicine_frequency"]')?.value.trim() || "",
+          duration: item.querySelector('[name="medicine_duration"]')?.value.trim() || "",
+          quantity: item.querySelector('[name="medicine_quantity"]')?.value.trim() || "",
+        })).filter(medicine => medicine.name || medicine.dosage || medicine.frequency || medicine.duration || medicine.quantity);
+      }
+
+      function updatePreview() {
+        const medications = collectMedications();
+        if (!medications.length) {
+          preview.innerHTML = '<p>[Medication 1] · [Dosage]<br><span>[Frequency] · [Duration] · Qty [Quantity]</span></p>';
+        } else {
+          preview.innerHTML = medications.map(medicine =>
+            `<p>${medicine.name || "[Medication]"} · ${medicine.dosage || "[Dosage]"}<br>` +
+            `<span>${medicine.frequency || "[Frequency]"} · ${medicine.duration || "[Duration]"} · Qty ${medicine.quantity || "[Quantity]"}</span></p>`
+          ).join("");
+        }
+        instructionsPreview.textContent = instructions.value.trim() || "[Instructions for the patient]";
+        hiddenMedications.value = JSON.stringify(medications);
+      }
+
+      dialog.addEventListener("input", updatePreview);
+      dialog.addEventListener("change", updatePreview);
+
+      dialog.querySelectorAll("[data-remove-medication]").forEach(button => {
+        button.addEventListener("click", () => {
+          if (list.querySelectorAll("[data-medication]").length > 1) {
+            button.closest("[data-medication]").remove();
+            renumberMedications();
+            updatePreview();
+          }
+        });
+      });
+
+      addButton.addEventListener("click", () => {
+        const index = list.querySelectorAll("[data-medication]").length + 1;
+        const article = document.createElement("article");
+        article.className = "prescription-medication";
+        article.dataset.medication = "";
+        article.innerHTML = `
+          <div class="prescription-medication-heading">
+            <strong>Medication ${index}</strong>
+            <button type="button" class="prescription-remove" data-remove-medication>Remove</button>
+          </div>
+          <div class="prescription-medication-grid">
+            <label><span>Medication name *</span><input name="medicine_name" required placeholder="e.g. Amoxicillin"></label>
+            <label><span>Dosage *</span><input name="medicine_dosage" required placeholder="e.g. 500 mg"></label>
+            <label><span>Frequency *</span><select name="medicine_frequency" required><option value="">Select frequency</option><option>Once daily</option><option>Twice daily</option><option>Three times daily</option><option>Every 6 hours</option><option>As needed</option></select></label>
+            <label><span>Duration *</span><input name="medicine_duration" required placeholder="e.g. 7 days"></label>
+            <label><span>Quantity *</span><input name="medicine_quantity" required placeholder="e.g. 21 capsules"></label>
+          </div>`;
+        article.querySelector("[data-remove-medication]").addEventListener("click", () => {
+          article.remove();
+          renumberMedications();
+          updatePreview();
+        });
+        list.append(article);
+        updatePreview();
+        article.querySelector("input").focus();
+      });
+
+      dialog.querySelectorAll("[data-prescription-status]").forEach(button => {
+        button.addEventListener("click", () => {
+          dialog.querySelector("#prescriptionStatus").value = button.dataset.prescriptionStatus;
+          updatePreview();
+        });
+      });
+
+      updatePreview();
     })();
   </script>
 </body>

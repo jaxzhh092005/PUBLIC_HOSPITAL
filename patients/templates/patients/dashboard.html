@@ -54,12 +54,24 @@
       </section>
 
       <section class="panel">
-        <h2>Care team</h2>
-        <ul class="care-list">
-          <li>Primary care support</li>
-          <li>Lab coordination</li>
-          <li>Prescription follow-up</li>
-        </ul>
+        <h2>Prescriptions</h2>
+        {% if sent_prescriptions %}
+          <ul class="care-list">
+            {% for prescription in sent_prescriptions %}
+              <li>
+                <div>
+                  <strong>{{ prescription.appointment.specialization }}</strong>
+                  {% for medicine in prescription.medications %}
+                    <p>{{ medicine.name }}{% if medicine.dosage %} · {{ medicine.dosage }}{% endif %}</p>
+                  {% endfor %}
+                </div>
+                <span class="status approved">Sent</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No prescriptions have been sent yet.</p>
+        {% endif %}
       </section>
     </div>
   </section>

@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -15,10 +16,10 @@ from django.views.decorators.http import require_POST
 
 from appointments.models import Appointment
 from files.models import MedicalFile
-from nurse.models import VitalSign
+from nurse.models import PatientNote, VitalSign
 
 from .forms import AvailabilityForm, DoctorAppointmentUpdateForm
-from .models import Availability, Doctor
+from .models import Availability, Doctor, Prescription
 
 
 AvailabilityFormSet = modelformset_factory(
@@ -47,12 +48,31 @@ def _assigned_appointments(doctor):
 
 
 def _queue_appointments(doctor):
-    return Appointment.objects.filter(
+    today = timezone.localdate()
+    unassigned_pending = Q(
         doctor_name="",
         hospital_name__iexact=doctor.hospital.name,
         specialization__iexact=doctor.specialization,
         status=Appointment.Status.PENDING,
-        appointment_date__gte=timezone.localdate(),
+        appointment_date__gte=today,
+    )
+    arrived_for_doctor = Q(
+        doctor=doctor,
+        appointment_date=today,
+        status=Appointment.Status.CONFIRMED,
+        arrival_time__isnull=False,
+    )
+    legacy_arrived_for_doctor = Q(
+        doctor__isnull=True,
+        doctor_name__iexact=f"Dr. {doctor.user.get_full_name() or doctor.user.username}",
+        hospital_name__iexact=doctor.hospital.name,
+        specialization__iexact=doctor.specialization,
+        appointment_date=today,
+        status=Appointment.Status.CONFIRMED,
+        arrival_time__isnull=False,
+    )
+    return Appointment.objects.filter(
+        unassigned_pending | arrived_for_doctor | legacy_arrived_for_doctor
     )
 
 
@@ -97,6 +117,7 @@ def doctor_dashboard(request):
         )
     elif section == "records":
         assigned = _assigned_appointments(doctor)
+        assigned = assigned.filter(vitals__isnull=False).distinct()
         search = request.GET.get("q", "").strip()
         records = assigned
         if search:
@@ -106,12 +127,57 @@ def doctor_dashboard(request):
                 | Q(email__icontains=search)
                 | Q(contact_number__icontains=search)
             )
+        records = records.order_by("-appointment_date", "-appointment_time")
+
+        record_tab = request.GET.get("tab", "history")
+        if record_tab not in {"history", "prescription", "lab", "notes"}:
+            record_tab = "history"
+
+        selected_record = None
+        selected_record_id = request.GET.get("record")
+        if selected_record_id:
+            selected_record = records.filter(pk=selected_record_id).first()
+        if selected_record is None:
+            selected_record = records.first()
+
+        selected_history = Appointment.objects.none()
+        selected_vitals = VitalSign.objects.none()
+        selected_notes = PatientNote.objects.none()
+        selected_files = MedicalFile.objects.none()
+        selected_prescription = None
+        if selected_record:
+            selected_history = assigned.filter(
+                birthdate=selected_record.birthdate,
+                first_name__iexact=selected_record.first_name,
+                last_name__iexact=selected_record.last_name,
+                vitals__isnull=False,
+            ).distinct().order_by("-appointment_date", "-appointment_time")
+            selected_vitals = VitalSign.objects.filter(
+                appointment__in=selected_history
+            ).select_related("appointment", "recorded_by__user").order_by("-created_at")
+            selected_notes = PatientNote.objects.filter(
+                appointment__in=selected_history
+            ).select_related("appointment", "author__user").order_by("-created_at")
+            selected_files = MedicalFile.objects.filter(
+                patient__user__appointments__in=selected_history
+            ).select_related("patient__user").distinct().order_by("-uploaded_at")
+            selected_prescription = Prescription.objects.filter(
+                appointment=selected_record,
+                doctor=doctor,
+            ).first()
+
         context.update({
             "search": search,
-            "records": records.order_by("-appointment_date", "-appointment_time"),
-            "medical_files": MedicalFile.objects.filter(
-                patient__user__appointments__in=assigned
-            ).select_related("patient__user").distinct().order_by("-uploaded_at"),
+            "records": records,
+            "record_tab": record_tab,
+            "selected_record": selected_record,
+            "selected_history": selected_history,
+            "selected_vitals": selected_vitals,
+            "selected_notes": selected_notes,
+            "selected_files": selected_files,
+            "prescription_files": selected_files.filter(file_type="PRESCRIPTION"),
+            "lab_files": selected_files.filter(file_type="LAB"),
+            "selected_prescription": selected_prescription,
         })
     else:
         formset = AvailabilityFormSet(
@@ -138,6 +204,50 @@ def doctor_dashboard(request):
 
 @login_required(login_url="signin:login")
 @require_POST
+def save_prescription(request, appointment_id):
+    doctor = _doctor_for_user(request.user)
+    appointment = get_object_or_404(
+        _assigned_appointments(doctor),
+        pk=appointment_id,
+    )
+    try:
+        medications = json.loads(request.POST.get("medications", "[]"))
+    except json.JSONDecodeError:
+        medications = []
+
+    if not isinstance(medications, list):
+        medications = []
+
+    status = (
+        Prescription.Status.SENT
+        if request.POST.get("status") == "sent"
+        else Prescription.Status.DRAFT
+    )
+    prescription, _ = Prescription.objects.update_or_create(
+        appointment=appointment,
+        doctor=doctor,
+        defaults={
+            "allergies": request.POST.get("allergies", "").strip(),
+            "medications": medications,
+            "instructions": request.POST.get("instructions", "").strip(),
+            "diagnosis": request.POST.get("diagnosis", "").strip(),
+            "status": status,
+        },
+    )
+
+    messages.success(
+        request,
+        "Prescription sent to the patient."
+        if status == Prescription.Status.SENT
+        else "Prescription draft saved.",
+    )
+    return redirect(
+        f"{reverse('doctor-dashboard')}?section=records&record={appointment.pk}&tab=prescription"
+    )
+
+
+@login_required(login_url="signin:login")
+@require_POST
 def accept_appointment(request, appointment_id):
     doctor = _doctor_for_user(request.user)
     with transaction.atomic():
@@ -148,12 +258,14 @@ def accept_appointment(request, appointment_id):
         appointment.doctor = doctor
         appointment.doctor_name = f"Dr. {doctor.user.get_full_name() or doctor.user.username}"
         appointment.hospital_name = doctor.hospital.name
-        appointment.status = Appointment.Status.CONFIRMED
+        appointment.status = Appointment.Status.ACCEPTED
         appointment.save(
             update_fields=("doctor", "doctor_name", "hospital_name", "status")
         )
-    messages.success(request, f"Appointment for {appointment.first_name} {appointment.last_name} accepted.")
-    return HttpResponseRedirect(f"{reverse('doctor-dashboard')}?section=queue")
+        messages.success(request, f"Appointment for {appointment.first_name} {appointment.last_name} accepted.")
+        return HttpResponseRedirect(
+            f"{reverse('doctor-dashboard')}?section=records&record={appointment.pk}&tab=history"
+        )
 
 
 @login_required(login_url="signin:login")

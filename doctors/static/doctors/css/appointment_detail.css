@@ -181,6 +181,47 @@
   margin-top: 16px;
 }
 
+@media (min-width: 561px) {
+  .appointment-detail-heading h1 {
+    font-size: 25px;
+  }
+
+  .appointment-detail-heading p:last-child,
+  .appointment-detail-card .eyebrow,
+  .appointment-back-link,
+  .appointment-detail-list > div,
+  .appointment-form-field label,
+  .appointment-form-field select,
+  .appointment-form-field input[type="time"] {
+    font-size: 12px;
+  }
+
+  .appointment-detail-card {
+    padding: 22px;
+  }
+
+  .appointment-detail-card h2 {
+    font-size: 17px;
+  }
+
+  .appointment-latest-vitals h3 {
+    font-size: 14px;
+  }
+
+  .appointment-latest-vitals > p {
+    font-size: 12px;
+  }
+
+  .appointment-detail-list > div {
+    padding: 12px 0;
+  }
+
+  .appointment-form-field select,
+  .appointment-form-field input[type="time"] {
+    min-height: 42px;
+  }
+}
+
 @media (max-width: 800px) {
   .appointment-detail-grid {
     grid-template-columns: 1fr;
