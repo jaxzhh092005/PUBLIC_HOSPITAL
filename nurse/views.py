@@ -342,8 +342,18 @@ class VitalsView(NurseBaseView):
         vital.recorded_by = nurse
         vital.patient = _patient_for_appointment(appointment)
         vital.save()
-        messages.success(request, "Vitals saved for this appointment.")
-        return redirect(f"{reverse('nurse:vitals')}?appointment={appointment.pk}")
+        appointment.status = Appointment.Status.CONFIRMED
+        appointment.save(update_fields=("status",))
+        messages.success(request, "Vitals saved. The patient is now in the doctor's queue.")
+        remaining_arrived = _arrived_appointments(
+            nurse,
+            today=timezone.localdate(),
+        ).exclude(pk=appointment.pk)
+        if remaining_arrived.exists():
+            return redirect(
+                f"{reverse('nurse:vitals')}?appointment={remaining_arrived.first().pk}"
+            )
+        return redirect("nurse:vitals")
 
 
 class RecordsView(NurseBaseView):
@@ -476,6 +486,7 @@ class CheckInAppointmentView(NurseRequiredMixin, View):
             if appointment.status not in (
                 Appointment.Status.PENDING,
                 Appointment.Status.CONFIRMED,
+                Appointment.Status.ACCEPTED,
             ):
                 message = "This appointment cannot be checked in from its current status."
                 messages.error(request, message)
