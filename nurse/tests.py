@@ -1,16 +1,13 @@
 from datetime import date, time
 from decimal import Decimal
-from io import BytesIO
 from io import StringIO
-from tempfile import TemporaryDirectory
 
+from django import forms
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from PIL import Image
 
 from appointments.models import Appointment
 from doctors.models import Doctor
@@ -18,6 +15,7 @@ from files.models import MedicalFile
 from hospitals.models import Hospital
 from patients.models import Patient
 
+from .forms import WalkInAppointmentForm
 from .models import Nurse, PatientNote, VitalSign
 
 
@@ -108,6 +106,23 @@ class NurseViewTests(TestCase):
         self.assertContains(response, 'class="nurse-footer"')
         self.assertContains(response, "Hospital Schedule · Nurse workspace")
         self.assertNotContains(response, 'class="site-footer"')
+
+    def test_walk_in_form_defaults_location_and_uses_location_dropdowns_without_id_upload(self):
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(reverse("nurse:check_in"))
+
+        self.assertEqual(response.status_code, 200)
+        form = response.context["walk_in_form"]
+        self.assertEqual(form["region"].value(), "CALABARZON")
+        self.assertEqual(form["province"].value(), "QUEZON")
+        self.assertIsInstance(form.fields["municipality"].widget, forms.Select)
+        self.assertIsInstance(form.fields["barangay"].widget, forms.Select)
+        self.assertNotIn("valid_id", form.fields)
+        self.assertContains(response, 'maxlength="11"')
+        self.assertContains(response, 'value="CALABARZON" selected')
+        self.assertContains(response, 'value="QUEZON" selected')
+        self.assertNotContains(response, "Upload your Valid ID")
 
     def nurse_urls(self):
         return (
@@ -464,33 +479,23 @@ class NurseViewTests(TestCase):
 
     def test_walk_in_form_creates_arrived_appointment_with_no_user(self):
         doctor = self.create_doctor()
-        image_buffer = BytesIO()
-        Image.new("RGB", (1, 1), color="white").save(image_buffer, format="PNG")
-        image = SimpleUploadedFile(
-            "patient-id.png",
-            image_buffer.getvalue(),
-            content_type="image/png",
-        )
         self.client.force_login(self.nurse_user)
 
-        with TemporaryDirectory() as media_root:
-            with self.settings(MEDIA_ROOT=media_root):
-                response = self.client.post(
-                    reverse("nurse:walk_in_create"),
-                    {
-                        "patient_name": "Taylor Patient",
-                        "doctor": doctor.pk,
-                        "birthdate": "1990-05-12",
-                        "gender": "Female",
-                        "email": "taylor@example.com",
-                        "contact_number": "09123456789",
-                        "region": "NCR",
-                        "province": "Metro Manila",
-                        "municipality": "Manila",
-                        "barangay": "Barangay One",
-                        "valid_id": image,
-                    },
-                )
+        response = self.client.post(
+            reverse("nurse:walk_in_create"),
+            {
+                "patient_name": "Taylor Patient",
+                "doctor": doctor.pk,
+                "birthdate": "1990-05-12",
+                "gender": "Female",
+                "email": "taylor@example.com",
+                "contact_number": "09123456789",
+                "region": "CALABARZON",
+                "province": "QUEZON",
+                "municipality": "Lucena",
+                "barangay": "Barangay One",
+            },
+        )
 
         self.assertRedirects(response, reverse("nurse:check_in"))
         appointment = Appointment.objects.get(first_name="Taylor")
@@ -499,6 +504,28 @@ class NurseViewTests(TestCase):
         self.assertTrue(appointment.is_walk_in)
         self.assertEqual(appointment.status, Appointment.Status.ARRIVED)
         self.assertIsNotNone(appointment.arrival_time)
+        self.assertEqual(appointment.valid_id.name, "")
+
+    def test_walk_in_form_rejects_contact_numbers_longer_than_11_digits(self):
+        doctor = self.create_doctor()
+        form = WalkInAppointmentForm(
+            {
+                "patient_name": "Taylor Patient",
+                "doctor": doctor.pk,
+                "birthdate": "1990-05-12",
+                "gender": "Female",
+                "email": "taylor@example.com",
+                "contact_number": "091234567890",
+                "region": "CALABARZON",
+                "province": "QUEZON",
+                "municipality": "Lucena",
+                "barangay": "Barangay One",
+            },
+            nurse=self.nurse,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("contact_number", form.errors)
 
     def test_appointments_tabs_filter_and_modal_displays_latest_vitals(self):
         today_appointment = self.create_appointment(

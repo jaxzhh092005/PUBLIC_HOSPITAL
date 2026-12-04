@@ -14,7 +14,10 @@
 
 body {
   min-width: 320px;
+  height: auto;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
@@ -61,7 +64,7 @@ button, input, select { font: inherit; }
 }
 .portal-user .logout-button:hover { background: var(--teal-light); color: var(--teal-dark); }
 
-.portal-main { width: min(1050px, calc(100% - 44px)); min-height: calc(100vh - 132px); margin: 0 auto; padding: 30px 0 40px; }
+.portal-main { flex: 1 0 auto; width: min(1050px, calc(100% - 44px)); margin: 0 auto; padding: 30px 0 40px; }
 
 .section-banner {
   display: flex;
