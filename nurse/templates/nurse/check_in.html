@@ -44,7 +44,7 @@
       <tbody>
         {% for appointment in appointments %}
           <tr class="appointment-row"
-              data-search="{{ appointment.display_name|lower }} {{ appointment.email|default:''|lower }} {{ appointment.contact_number|default:''|lower }} {{ appointment.specialization|default:''|lower }} {{ appointment.doctor_name|default:''|lower }} {{ appointment.user.get_full_name|default:''|lower }} {{ appointment.user.username|default:''|lower }} {{ appointment.doctor.user.get_full_name|default:''|lower }} {{ appointment.doctor.user.username|default:''|lower }} {{ appointment.get_status_display|lower }} {{ appointment.appointment_date|date:'Y-m-d' }}"
+            data-search="{{ appointment.patient_name|lower }} {{ appointment.email|default:''|lower }} {{ appointment.contact_number|default:''|lower }} {{ appointment.specialization|default:''|lower }} {{ appointment.doctor_name|default:''|lower }} {{ appointment.user.get_full_name|default:''|lower }} {{ appointment.user.username|default:''|lower }} {{ appointment.doctor.user.get_full_name|default:''|lower }} {{ appointment.doctor.user.username|default:''|lower }} {{ appointment.get_status_display|lower }} {{ appointment.appointment_date|date:'Y-m-d' }}"
               data-time="{% if appointment.appointment_time %}{{ appointment.appointment_time|time:'g:i A'|lower }}{% elif appointment.arrival_time %}{{ appointment.arrival_time|time:'g:i A'|lower }}{% endif %}"
               data-vitals-url="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">
             <td>
@@ -60,7 +60,7 @@
               {% endif %}
             </td>
             <td>
-              <strong>{{ appointment.display_name }}</strong>
+              <strong>{{ appointment.patient_name }}</strong>
               {% if appointment.is_walk_in %}<span class="walk-in-tag">WALK IN</span>{% endif %}
             </td>
             <td>

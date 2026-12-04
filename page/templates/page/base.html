@@ -43,7 +43,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  {% include "footer.html" %}
+  {% block footer %}{% include "footer.html" %}{% endblock %}
   {% block extra_js %}{% endblock %}
   <script src="{% static 'js/digits-only.js' %}"></script>
   <script>

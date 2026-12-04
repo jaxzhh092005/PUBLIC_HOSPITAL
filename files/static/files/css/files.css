@@ -45,13 +45,93 @@
   display: flex; align-items: center; gap: 1rem; padding: .9rem 1rem;
   border-bottom: 1px solid var(--border);
 }
+.file-item-expandable { display: block; padding: 0; }
+.record-details summary {
+  display: flex; align-items: center; gap: 1rem; padding: .9rem 1rem;
+  list-style: none; cursor: pointer;
+}
+.record-details summary::marker { content: ""; }
+.record-details summary::-webkit-details-marker { display: none; }
+.record-details summary:hover { background: #f8fcfb; }
+.record-details summary:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.record-open-icon { color: var(--muted); transition: transform .15s ease; }
+.record-details[open] .record-open-icon { transform: rotate(180deg); }
+.record-expanded {
+  display: grid; gap: .45rem; padding: 0 1rem 1rem 3.5rem;
+  border-top: 1px solid var(--border); color: var(--ink);
+}
+.record-expanded p { margin: 0; overflow-wrap: anywhere; }
+.record-open-link { width: fit-content; color: var(--teal); font-weight: 600; }
 .file-icon { color: var(--teal); font-size: 1.5rem; }
 .file-info { display: grid; flex: 1; gap: .2rem; min-width: 0; }
 .file-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-info span { color: var(--muted); font-size: .85rem; }
+.record-expanded { font-size: .9rem; }
 .file-download { color: var(--teal); font-size: 1.2rem; }
+.file-item-prescription { display: block; padding: 0; }
+.prescription-row {
+  display: flex; width: 100%; align-items: center; gap: 1rem; padding: .9rem 1rem;
+  border: 0; background: transparent;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.prescription-row:hover { background: #f8fcfb; }
+.prescription-row:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.prescription-row[aria-expanded="true"] .record-open-icon { transform: rotate(180deg); }
+.prescription-dialog {
+  width: min(680px, calc(100vw - 2rem)); max-width: none; max-height: min(88vh, 900px); margin: auto; padding: 0;
+  overflow: auto; border: 0; border-radius: 16px; color: var(--ink);
+  box-shadow: 0 24px 80px rgba(10, 39, 34, .28);
+}
+.prescription-dialog::backdrop { background: rgba(12, 35, 31, .52); backdrop-filter: blur(2px); }
+.prescription-paper { padding: clamp(18px, 3vw, 28px); }
+.prescription-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.prescription-header h1 { margin: 0 0 .2rem; font: 700 1.8rem/1.1 "Barlow Condensed", sans-serif; }
+.prescription-header p { margin: .2rem 0; color: var(--muted); font-size: .9rem; }
+.prescription-eyebrow { color: var(--teal); font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
+.prescription-icon-close {
+  display: inline-grid; place-items: center; flex: 0 0 auto; width: 38px; height: 38px;
+  border: 0; border-radius: 50%; background: var(--mint); color: var(--teal-dark); cursor: pointer;
+}
+.prescription-icon-close:hover { background: #d3eee7; }
+.prescription-diagnosis { margin: 1rem 0 0; }
+.prescription-medications, .prescription-instructions { margin-top: 18px; }
+.prescription-medications h2, .prescription-instructions h2 { margin: 0 0 8px; font: 700 1.2rem/1.1 "Barlow Condensed", sans-serif; }
+.prescription-table-wrap { overflow-x: auto; }
+.prescription-table-wrap table { width: 100%; border-collapse: collapse; text-align: left; }
+.prescription-table-wrap th, .prescription-table-wrap td { padding: 8px 7px; border-bottom: 1px solid var(--border); }
+.prescription-table-wrap th { color: var(--muted); font-size: .76rem; }
+.prescription-instructions p { white-space: normal; }
+.prescription-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.prescription-dialog-actions button {
+  min-height: 40px; padding: 0 18px; border: 1px solid var(--teal);
+  border-radius: 999px; background: var(--teal); color: #fff; font: 600 .95rem "Barlow Semi Condensed", sans-serif; cursor: pointer;
+}
+.prescription-dialog-actions button:hover { border-color: var(--teal-dark); background: var(--teal-dark); }
 @media (max-width: 620px) {
   .files-page .files-layout { flex: none; min-height: 65vh; }
   .files-layout { grid-template-columns: 120px minmax(0, 1fr); }
   .files-content { padding-inline: .8rem; }
+  .record-details summary { gap: .65rem; padding-inline: .65rem; }
+  .record-expanded { padding-left: 2.8rem; }
+  .prescription-row { gap: .65rem; padding-inline: .65rem; }
+  .prescription-header { gap: 10px; }
+  .prescription-table-wrap table { min-width: 560px; }
+}
+
+@media print {
+  @page { margin: 16mm; }
+  body * { visibility: hidden !important; }
+  .prescription-dialog[open],
+  .prescription-dialog[open] * { visibility: visible !important; }
+  .prescription-dialog[open] {
+    position: fixed; inset: 0; width: 100%; max-width: none; max-height: none;
+    overflow: visible; border: 0; border-radius: 0; box-shadow: none;
+  }
+  .prescription-dialog::backdrop { background: #fff; }
+  .prescription-paper { padding: 0; }
+  .prescription-icon-close { display: none !important; }
+  .prescription-dialog-actions { display: none !important; }
 }

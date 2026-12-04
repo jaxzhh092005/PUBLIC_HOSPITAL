@@ -446,8 +446,22 @@
 
 .nurse-page .modal .form-actions { margin-top: 16px; }
 
-/* ---------- Footer spacing (reuses site .footer) ---------- */
-.nurse-page .footer { margin-top: 0; border-top: 1px solid var(--n-line); }
+.nurse-page .nurse-footer {
+  display: flex;
+  min-height: 66px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px max(28px, calc((100vw - 1200px) / 2));
+  border-top: 1px solid #e8edeb;
+  background: #fff;
+  color: #9aa5a2;
+  font-size: 8px;
+}
+
+.nurse-page .nurse-footer-links { display: flex; gap: 16px; }
+.nurse-page .nurse-footer-links a { color: #82918e; text-decoration: none; text-transform: uppercase; }
+.nurse-page .nurse-footer-links a:hover { color: var(--n-teal); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
@@ -489,6 +503,10 @@
   }
 
   .nurse-page .nurse-table .col-action { justify-content: flex-end; }
+}
+
+@media (max-width: 560px) {
+  .nurse-page .nurse-footer { align-items: flex-start; flex-direction: column; padding: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2183,6 +2201,9 @@ body.nurse-page.nurse-checkin-page { background: #f7f9f8; }
   text-align: left;
   white-space: nowrap;
 }
+.nurse-page .nurse-checkin-workspace #checkInTable th:last-child {
+  text-align: center;
+}
 .nurse-page .nurse-checkin-workspace #checkInTable td {
   padding: 7px 8px;
   border-bottom: 1px solid #edf1ef;
@@ -2212,7 +2233,7 @@ body.nurse-page.nurse-checkin-page { background: #f7f9f8; }
 }
 .nurse-page .nurse-checkin-workspace .nurse-action {
   min-width: 72px;
-  text-align: right;
+  text-align: center;
 }
 .nurse-page .nurse-checkin-workspace .nurse-action .pill-btn {
   display: inline-flex;

@@ -20,7 +20,7 @@
                href="?appointment={{ appointment.pk }}"
                {% if selected_appointment.pk == appointment.pk %}aria-current="true"{% endif %}
                data-appointment-id="{{ appointment.pk }}">
-              <strong>{{ appointment.display_name }}</strong>
+              <strong>{{ appointment.patient_name }}</strong>
               <span>
                 Arrived -
                 {% if appointment.arrival_time %}
@@ -41,7 +41,7 @@
       {% if selected_appointment %}
         <div class="nurse-card-heading">
           <div>
-            <h2 id="vitals-form-title">{{ selected_appointment.display_name }}</h2>
+            <h2 id="vitals-form-title">{{ selected_appointment.patient_name }}</h2>
             <p class="patient-age-id">AGE | {{ patient_age|default_if_none:"—" }} | {{ patient_id_label }}</p>
           </div>
         </div>

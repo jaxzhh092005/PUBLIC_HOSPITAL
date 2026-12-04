@@ -23,6 +23,7 @@ from public_hospital_scheduling.admin_dashboard import (
     account_edit,
     account_list,
     advanced_admin,
+    appointment_delete,
     appointment_detail,
     appointment_valid_id,
     appointment_list,
@@ -61,6 +62,11 @@ urlpatterns = [
         'HospitalSchedulingAdmin/appointments/<int:appointment_id>/',
         appointment_detail,
         name='admin-appointment-detail',
+    ),
+    path(
+        'HospitalSchedulingAdmin/appointments/<int:appointment_id>/delete/',
+        appointment_delete,
+        name='admin-appointment-delete',
     ),
     path(
         'HospitalSchedulingAdmin/appointments/<int:appointment_id>/valid-id/',
