@@ -35,7 +35,7 @@
                 {% endif %}
               </td>
               <td>
-                <strong>{{ appointment.display_name }}</strong>
+                <strong>{{ appointment.patient_name }}</strong>
                 {% if appointment.is_walk_in %}<span class="walk-in-tag">WALK IN</span>{% endif %}
               </td>
               <td>
@@ -77,7 +77,7 @@
       <div class="nurse-dialog-header">
         <div>
           <p class="nurse-eyebrow">PATIENT DETAILS</p>
-          <h2>{{ appointment.display_name }}</h2>
+          <h2>{{ appointment.patient_name }}</h2>
         </div>
         <button class="icon-button" type="button" data-dialog-close aria-label="Close appointment details">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
