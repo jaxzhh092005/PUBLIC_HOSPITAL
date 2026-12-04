@@ -13,24 +13,78 @@
   </a>
   <h1 class="review-title">Reschedule Appointment</h1>
   <section class="review-card">
-    <h3>Current Appointment</h3>
-    <p>{{ a.specialization }} on {{ a.appointment_date|date:"F j, Y" }}</p>
+    <div class="reschedule-current">
+      <h2>Current appointment</h2>
+      <p>{{ a.specialization }} · {{ a.appointment_date|date:"F j, Y" }}{% if a.appointment_time %} at {{ a.appointment_time|time:"g:i A" }}{% endif %}</p>
+    </div>
+
     {% if available_days %}
-      <p>Available weekdays: {{ available_days|join:", " }}</p>
-      <form method="post">
-        {% csrf_token %}
-        <div class="field">
-          <label for="{{ form.date.id_for_label }}">{{ form.date.label }}</label>
+      <div class="reschedule-field">
+        <label for="{{ form.date.id_for_label }}">New date</label>
+        <form method="get" id="reschedule-date-form">
           {{ form.date }}
-          {% for error in form.date.errors %}
-            <p class="field-error" role="alert">{{ error }}</p>
-          {% endfor %}
-        </div>
-        <button type="submit" class="btn btn-sm">Save new date</button>
-      </form>
+          <button type="submit" class="reschedule-show-times">Show available times</button>
+        </form>
+        {% for error in form.date.errors %}
+          <p class="field-error" role="alert">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      {% if selected_date %}
+        {% if available_times %}
+          <form method="post" class="reschedule-confirm-form">
+            {% csrf_token %}
+            <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+            <fieldset class="reschedule-field">
+              <legend>Available times</legend>
+              <div class="reschedule-time-grid">
+                {% for value, label in form.fields.time.choices %}
+                  <label class="reschedule-time-option">
+                    <input type="radio" name="time" value="{{ value }}"
+                           {% if selected_time == value %}checked{% endif %} required>
+                    <span>{{ label }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+              {% for error in form.time.errors %}
+                <p class="field-error" role="alert">{{ error }}</p>
+              {% endfor %}
+            </fieldset>
+
+            <div class="reschedule-field">
+              <label for="{{ form.reason.id_for_label }}">Reason for change (optional)</label>
+              {{ form.reason }}
+              {% for error in form.reason.errors %}
+                <p class="field-error" role="alert">{{ error }}</p>
+              {% endfor %}
+            </div>
+
+            <div class="reschedule-actions">
+              <a href="{% url 'bookings:detail' a.pk %}" class="reschedule-back-button">Back</a>
+              <button type="submit" class="btn btn-sm">Confirm new time</button>
+            </div>
+          </form>
+        {% else %}
+          <p class="reschedule-no-times" role="status">No available times for this date. Please choose another date.</p>
+        {% endif %}
+      {% endif %}
     {% else %}
       <p role="alert">No dates are available for this doctor's current schedule.</p>
     {% endif %}
   </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const dateForm = document.getElementById("reschedule-date-form");
+      const dateInput = document.getElementById("{{ form.date.id_for_label }}");
+      if (dateForm && dateInput) {
+        document.documentElement.classList.add("js-enabled");
+        dateInput.addEventListener("change", () => dateForm.requestSubmit());
+      }
+    });
+  </script>
 {% endblock %}

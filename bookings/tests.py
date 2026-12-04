@@ -20,13 +20,17 @@ class BookingAccessTests(TestCase):
         hospital_name="",
         doctor_name="",
         appointment_date=None,
+        appointment_time=None,
+        doctor=None,
     ):
         return Appointment.objects.create(
             user=user,
+            doctor=doctor,
             specialization=specialization,
             doctor_name=doctor_name,
             hospital_name=hospital_name,
             appointment_date=appointment_date or timezone.localdate(),
+            appointment_time=appointment_time,
             last_name="Patient",
             first_name="Test",
             birthdate=date(1990, 1, 1),
@@ -129,7 +133,7 @@ class BookingAccessTests(TestCase):
 
     def test_reschedule_updates_the_existing_appointment_on_doctor_available_day(self):
         patient = get_user_model().objects.create_user(username="patient")
-        hospital, _doctor = self.create_doctor_with_monday_availability()
+        hospital, doctor = self.create_doctor_with_monday_availability()
         available_date = self.next_weekday(0)
         appointment = self.create_appointment(
             "Cardiology",
@@ -142,7 +146,11 @@ class BookingAccessTests(TestCase):
 
         response = self.client.post(
             reverse("bookings:reschedule", args=[appointment.pk]),
-            {"date": available_date.isoformat()},
+            {
+                "date": available_date.isoformat(),
+                "time": "09:30",
+                "reason": "personal",
+            },
         )
 
         self.assertRedirects(
@@ -151,7 +159,73 @@ class BookingAccessTests(TestCase):
         )
         appointment.refresh_from_db()
         self.assertEqual(appointment.appointment_date, available_date)
+        self.assertEqual(appointment.appointment_time, time(9, 30))
+        self.assertEqual(appointment.reschedule_reason, "personal")
         self.assertEqual(Appointment.objects.count(), 1)
+
+    def test_reschedule_shows_available_time_choices_and_hides_occupied_slots(self):
+        patient = get_user_model().objects.create_user(username="patient")
+        hospital, doctor = self.create_doctor_with_monday_availability()
+        available_date = self.next_weekday(0)
+        appointment = self.create_appointment(
+            "Cardiology",
+            user=patient,
+            hospital_name=hospital.name,
+            doctor_name="Dr. Morgan Lee",
+            appointment_date=available_date + timedelta(days=7),
+            doctor=doctor,
+        )
+        self.create_appointment(
+            "Cardiology",
+            hospital_name=hospital.name,
+            doctor_name="Dr. Morgan Lee",
+            appointment_date=available_date,
+            appointment_time=time(9, 0),
+            doctor=doctor,
+        )
+        self.client.force_login(patient)
+
+        response = self.client.get(
+            reverse("bookings:reschedule", args=[appointment.pk]),
+            {"date": available_date.isoformat()},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'value="09:00"')
+        self.assertContains(response, 'value="09:30"')
+        self.assertContains(response, "Reason for change (optional)")
+
+    def test_reschedule_rejects_a_time_that_became_occupied(self):
+        patient = get_user_model().objects.create_user(username="patient")
+        hospital, doctor = self.create_doctor_with_monday_availability()
+        available_date = self.next_weekday(0)
+        appointment = self.create_appointment(
+            "Cardiology",
+            user=patient,
+            hospital_name=hospital.name,
+            doctor_name="Dr. Morgan Lee",
+            appointment_date=available_date + timedelta(days=7),
+            doctor=doctor,
+        )
+        self.create_appointment(
+            "Cardiology",
+            hospital_name=hospital.name,
+            doctor_name="Dr. Morgan Lee",
+            appointment_date=available_date,
+            appointment_time=time(9, 0),
+            doctor=doctor,
+        )
+        self.client.force_login(patient)
+
+        response = self.client.post(
+            reverse("bookings:reschedule", args=[appointment.pk]),
+            {"date": available_date.isoformat(), "time": "09:00"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "is not one of the available choices")
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.appointment_date, available_date + timedelta(days=7))
 
     def test_reschedule_rejects_dates_when_doctor_is_unavailable(self):
         patient = get_user_model().objects.create_user(username="patient")

@@ -1,9 +1,10 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_date
 from django.utils import timezone
 
 from appointments.models import Appointment
@@ -56,7 +57,10 @@ def booking_detail(request, pk):
     return render(request, "bookings/detail.html", {"a": appointment})
 
 
-def _available_weekdays(appointment):
+def _available_doctors(appointment):
+    if appointment.doctor_id:
+        return Doctor.objects.filter(pk=appointment.doctor_id)
+
     doctors = Doctor.objects.select_related("user").filter(
         specialization__iexact=appointment.specialization,
     )
@@ -78,13 +82,54 @@ def _available_weekdays(appointment):
                 matching_ids.append(doctor.pk)
         doctors = doctors.filter(pk__in=matching_ids)
 
-    schedules = Availability.objects.filter(doctor__in=doctors)
-    if appointment.appointment_time:
-        schedules = schedules.filter(
-            start_time__lte=appointment.appointment_time,
-            end_time__gt=appointment.appointment_time,
-        )
+    return doctors
+
+
+def _available_weekdays(appointment):
+    schedules = Availability.objects.filter(doctor__in=_available_doctors(appointment))
     return set(schedules.values_list("day", flat=True))
+
+
+def _available_times(appointment, selected_date):
+    doctors = list(_available_doctors(appointment).select_related("user"))
+    weekday = selected_date.strftime("%A").upper()
+    schedules = list(
+        Availability.objects.filter(doctor__in=doctors, day=weekday).select_related("doctor")
+    )
+    if not schedules:
+        return []
+
+    daily_capacity = sum(schedule.slots for schedule in schedules)
+    booked_appointments = Appointment.objects.filter(
+        appointment_date=selected_date,
+    ).exclude(status=Appointment.Status.CANCELLED).exclude(pk=appointment.pk)
+    available = set()
+
+    for doctor in doctors:
+        doctor_schedules = [schedule for schedule in schedules if schedule.doctor_id == doctor.pk]
+        if not doctor_schedules:
+            continue
+
+        doctor_bookings = booked_appointments.filter(
+            Q(doctor=doctor) | Q(doctor__isnull=True, doctor_name=str(doctor))
+        )
+        if doctor_bookings.count() >= sum(schedule.slots for schedule in doctor_schedules):
+            continue
+
+        occupied_times = set(
+            doctor_bookings.exclude(appointment_time__isnull=True)
+            .values_list("appointment_time", flat=True)
+        )
+        for schedule in doctor_schedules:
+            cursor = datetime.combine(selected_date, schedule.start_time)
+            end = datetime.combine(selected_date, schedule.end_time)
+            while cursor < end:
+                slot = cursor.time()
+                if slot not in occupied_times:
+                    available.add(slot)
+                cursor += timedelta(minutes=30)
+
+    return sorted(available)
 
 
 @login_required(login_url="signin:login")
@@ -98,24 +143,41 @@ def reschedule(request, pk):
         return redirect("bookings:detail", pk=appointment.pk)
 
     available_days = _available_weekdays(appointment)
-    available_day_labels = [
-        label for value, label in Availability.DAYS if value in available_days
-    ]
-    form = None
-    if available_days:
-        form = RescheduleDateForm(
-            request.POST or None,
-            available_days=available_days,
-            current_date=appointment.appointment_date,
+    requested_date = parse_date(
+        request.POST.get("date", "") if request.method == "POST"
+        else request.GET.get("date", "")
+    )
+    available_times = (
+        _available_times(appointment, requested_date)
+        if requested_date and requested_date.strftime("%A").upper() in available_days
+        and requested_date != appointment.appointment_date
+        and requested_date >= timezone.localdate()
+        else []
+    )
+    form = RescheduleDateForm(
+        request.POST or None,
+        available_days=available_days,
+        current_date=appointment.appointment_date,
+        available_times=available_times,
+        initial={"date": requested_date} if requested_date else None,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        appointment.appointment_date = form.cleaned_data["date"]
+        appointment.appointment_time = form.cleaned_data["time"]
+        appointment.reschedule_reason = form.cleaned_data["reason"]
+        appointment.save(
+            update_fields=("appointment_date", "appointment_time", "reschedule_reason")
         )
-        if request.method == "POST" and form.is_valid():
-            appointment.appointment_date = form.cleaned_data["date"]
-            appointment.save(update_fields=("appointment_date",))
-            messages.success(request, "Your appointment date has been updated.")
-            return redirect("bookings:detail", pk=appointment.pk)
+        messages.success(request, "Your appointment date and time have been updated.")
+        return redirect("bookings:detail", pk=appointment.pk)
 
     return render(request, "bookings/reschedule.html", {
         "a": appointment,
         "form": form,
-        "available_days": available_day_labels,
+        "available_days": available_days,
+        "selected_date": requested_date,
+        "available_times": available_times,
+        "min_date": timezone.localdate().isoformat(),
+        "selected_time": request.POST.get("time", "") if request.method == "POST" else "",
     })

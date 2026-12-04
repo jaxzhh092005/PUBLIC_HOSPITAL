@@ -52,6 +52,16 @@ class Appointment(models.Model):
     valid_id = models.FileField(upload_to="appointment_ids/")
 
     reason = models.CharField(max_length=255, blank=True, default="")
+    reschedule_reason = models.CharField(
+        max_length=32,
+        blank=True,
+        choices=(
+            ("schedule_conflict", "Schedule conflict"),
+            ("personal", "Personal reason"),
+            ("transportation", "Transportation issue"),
+            ("other", "Other"),
+        ),
+    )
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     arrival_time = models.DateTimeField(null=True, blank=True)
     is_walk_in = models.BooleanField(default=False)

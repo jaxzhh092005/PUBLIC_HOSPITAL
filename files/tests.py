@@ -169,6 +169,16 @@ class FileAccessTests(TestCase):
         self.assertContains(lab_files, "lab-result.pdf")
         self.assertNotContains(lab_files, "Amoxicillin")
 
+    def test_lab_tests_category_uses_same_active_state_as_all_files(self):
+        response = self.client.get(reverse("files:list"), {"type": "LAB"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'href="{reverse("files:list")}?type=LAB" class="selected"',
+        )
+        self.assertContains(response, "lab-test-logo")
+
     def test_patient_cannot_download_another_patients_file(self):
         patient = self.create_patient("patient")
         other_patient = self.create_patient("other")

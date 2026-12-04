@@ -599,6 +599,25 @@ body.nurse-page {
 }
 
 .nurse-shell { width: min(1120px, 100%); margin: 0 auto; }
+.nurse-page .portal-footer {
+  display: flex;
+  min-height: 66px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px max(28px, calc((100vw - 1200px) / 2));
+  border-top: 1px solid #e8edeb;
+  background: #fff;
+  color: #9aa5a2;
+  font-size: 8px;
+}
+.nurse-page .footer-links { display: flex; gap: 16px; }
+.nurse-page .footer-links a {
+  color: #82918e;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.nurse-page .footer-links a:hover { color: var(--teal); }
 .nurse-hero {
   margin-bottom: 1.5rem;
   padding: clamp(1.6rem, 4vw, 2.8rem);
@@ -850,7 +869,13 @@ body.nurse-page {
 
 @media (max-width: 860px) {
   .nurse-navbar { gap: .75rem; }
-  .nurse-nav-toggle { display: inline-grid; place-items: center; margin-left: auto; }
+  .nurse-nav-toggle {
+    position: absolute;
+    right: clamp(.75rem, 2.5vw, 1.75rem);
+    display: inline-grid;
+    place-items: center;
+  }
+
   .nurse-nav { margin-left: 0; }
   .nurse-nav-links {
     position: absolute;
@@ -875,6 +900,11 @@ body.nurse-page {
   .nurse-navbar { min-height: 68px; padding: .5rem .85rem; }
   .nurse-brand img { height: 44px; }
   .nurse-logout-button { font-size: .78rem; }
+  .nurse-page .portal-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px;
+  }
   .nurse-hero { margin-bottom: 1rem; }
   .nurse-card-heading,
   .nurse-toolbar { align-items: stretch; flex-direction: column; }

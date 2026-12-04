@@ -204,6 +204,8 @@ class NurseViewTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context["section"], section)
                 self.assertContains(response, 'href="/static/nurse/css/dashboard.css"')
+                self.assertContains(response, 'class="portal-footer"')
+                self.assertContains(response, "Nurse workspace</span>")
 
     def test_nurse_workspace_nav_shows_brand_and_signed_in_nurse(self):
         self.client.force_login(self.nurse_user)
@@ -420,6 +422,7 @@ class NurseViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], Appointment.Status.ARRIVED)
+        self.assertEqual(response.json()["message"], "Patient has been check-in.")
         appointment.refresh_from_db()
         self.assertEqual(appointment.status, Appointment.Status.ARRIVED)
         self.assertIsNotNone(appointment.arrival_time)
@@ -652,6 +655,19 @@ class NurseViewTests(TestCase):
         self.assertEqual(vital.weight, Decimal("68.40"))
         self.assertEqual(vital.height, Decimal("170.20"))
         self.assertEqual(vital.notes, "Follow-up with doctor.")
+        check_in_response = self.client.get(reverse("nurse:check_in"))
+        records_url = f'{reverse("nurse:records")}?appointment={appointment.pk}&amp;tab=vitals'
+        self.assertContains(check_in_response, f'href="{records_url}">Open</a>')
+        self.assertNotContains(
+            check_in_response,
+            f'href="{reverse("nurse:vitals")}?appointment={appointment.pk}">Take Vitals</a>',
+        )
+        records_response = self.client.get(
+            reverse("nurse:records"),
+            {"appointment": appointment.pk, "tab": "vitals"},
+        )
+        self.assertEqual(records_response.status_code, 200)
+        self.assertEqual(records_response.context["tab"], "vitals")
 
     def test_vitals_for_walk_in_keeps_patient_null(self):
         appointment = self.create_appointment(status=Appointment.Status.ARRIVED)

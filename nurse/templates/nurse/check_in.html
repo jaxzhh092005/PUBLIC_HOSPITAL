@@ -88,7 +88,11 @@
                     <button class="pill-btn pill-btn--primary" type="submit">Check in</button>
                   </form>
                 {% elif appointment.status == 'arrived' %}
-                  <a class="pill-btn" href="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">Take Vitals</a>
+                  {% if appointment.has_vitals %}
+                    <a class="pill-btn" href="{% url 'nurse:records' %}?appointment={{ appointment.pk }}&amp;tab=vitals">Open</a>
+                  {% else %}
+                    <a class="pill-btn" href="{% url 'nurse:vitals' %}?appointment={{ appointment.pk }}">Take Vitals</a>
+                  {% endif %}
                 {% else %}
                   <span class="nurse-muted">—</span>
                 {% endif %}
