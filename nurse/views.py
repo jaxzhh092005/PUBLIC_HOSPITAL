@@ -567,7 +567,7 @@ class CheckInAppointmentView(NurseRequiredMixin, View):
 class WalkInCreateView(NurseRequiredMixin, View):
     def post(self, request):
         nurse = _nurse_for_user(request.user)
-        form = WalkInAppointmentForm(request.POST, request.FILES, nurse=nurse)
+        form = WalkInAppointmentForm(request.POST, nurse=nurse)
         if not form.is_valid():
             messages.error(request, "Please correct the walk-in details and try again.")
             return render(
@@ -599,7 +599,7 @@ class WalkInCreateView(NurseRequiredMixin, View):
                 province=form.cleaned_data["province"],
                 municipality=form.cleaned_data["municipality"],
                 barangay=form.cleaned_data["barangay"],
-                valid_id=form.cleaned_data["valid_id"],
+                valid_id="",
                 status=Appointment.Status.ARRIVED,
                 arrival_time=timezone.now(),
                 is_walk_in=True,

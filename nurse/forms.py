@@ -4,7 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
-from appointments.forms import DocumentsForm, InformationForm
+from appointments.forms import InformationForm
 from .models import PatientNote, VitalSign
 from doctors.models import Doctor
 
@@ -102,7 +102,7 @@ class PatientNoteForm(forms.ModelForm):
         }
 
 
-class WalkInAppointmentForm(DocumentsForm):
+class WalkInAppointmentForm(forms.Form):
     patient_name = forms.CharField(
         label="Patient name",
         max_length=190,
@@ -127,28 +127,46 @@ class WalkInAppointmentForm(DocumentsForm):
     email = forms.EmailField(label="Email", max_length=254)
     contact_number = forms.CharField(
         label="Contact number",
-        max_length=12,
+        max_length=11,
         strip=False,
         validators=InformationForm.base_fields["contact_number"].validators,
         widget=forms.TextInput(attrs={
+            "placeholder": "09XXXXXXXXX",
             "inputmode": "numeric",
             "pattern": "[0-9]*",
             "data-digits-only": "true",
         }),
     )
-    region = forms.CharField(label="Region", max_length=100)
-    province = forms.CharField(label="Province", max_length=100)
-    municipality = forms.CharField(label="Municipality", max_length=100)
-    barangay = forms.CharField(label="Barangay", max_length=80)
+    region = forms.CharField(
+        label="Region",
+        max_length=100,
+        initial="CALABARZON",
+        widget=forms.Select(choices=(("", "— select region —"), ("CALABARZON", "CALABARZON"))),
+    )
+    province = forms.CharField(
+        label="Province",
+        max_length=100,
+        initial="QUEZON",
+        widget=forms.Select(choices=(("", "— select province —"), ("QUEZON", "QUEZON"))),
+    )
+    municipality = forms.CharField(
+        label="Municipality",
+        max_length=100,
+        widget=forms.Select(choices=(("", "— select municipality —"),)),
+    )
+    barangay = forms.CharField(
+        label="Barangay",
+        max_length=80,
+        widget=forms.Select(choices=(("", "— select barangay —"),)),
+    )
 
     def __init__(self, *args, nurse, **kwargs):
-        super().__init__(*args, has_existing=False, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields["doctor"].queryset = (
             Doctor.objects.filter(hospital_id=nurse.hospital_id)
             .select_related("user", "hospital")
             .order_by("user__last_name", "user__first_name", "pk")
         )
-        self.fields["valid_id"].required = True
         self.fields["birthdate"].widget.attrs["max"] = timezone.localdate().isoformat()
         self.patient_name_parts = None
         self.order_fields(
@@ -163,7 +181,6 @@ class WalkInAppointmentForm(DocumentsForm):
                 "province",
                 "municipality",
                 "barangay",
-                "valid_id",
             )
         )
 

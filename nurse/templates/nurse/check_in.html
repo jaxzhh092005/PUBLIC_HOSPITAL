@@ -137,7 +137,7 @@
     </div>
     <p class="nurse-dialog-intro">Enter the patient's details and choose a doctor at {{ nurse.hospital.name }}.</p>
 
-    <form class="walk-in-form" method="post" enctype="multipart/form-data" action="{% url 'nurse:walk_in_create' %}">
+    <form class="walk-in-form" method="post" action="{% url 'nurse:walk_in_create' %}">
       {% csrf_token %}
       {% if walk_in_form.non_field_errors %}
         <div class="form-errors" role="alert">{{ walk_in_form.non_field_errors }}</div>
@@ -232,5 +232,127 @@
         });
       });
     });
+  </script>
+  <script>
+    const API = "https://psgc.gitlab.io/api";
+    const savedLocation = {
+      region: "{{ walk_in_form.region.value|default:'CALABARZON'|escapejs }}",
+      province: "{{ walk_in_form.province.value|default:'QUEZON'|escapejs }}",
+      municipality: "{{ walk_in_form.municipality.value|default:''|escapejs }}",
+      barangay: "{{ walk_in_form.barangay.value|default:''|escapejs }}",
+    };
+    const regionSelect = document.getElementById("{{ walk_in_form.region.id_for_label }}");
+    const provinceSelect = document.getElementById("{{ walk_in_form.province.id_for_label }}");
+    const municipalitySelect = document.getElementById("{{ walk_in_form.municipality.id_for_label }}");
+    const barangaySelect = document.getElementById("{{ walk_in_form.barangay.id_for_label }}");
+
+    const getLocationJSON = async (path) => {
+      const response = await fetch(`${API}${path}`);
+      if (!response.ok) throw new Error(response.status);
+      return response.json();
+    };
+
+    function fillLocationSelect(select, items, placeholder, key) {
+      const wanted = savedLocation[key];
+      savedLocation[key] = "";
+      select.replaceChildren(new Option(placeholder, ""));
+      items.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((item) => {
+        const option = new Option(item.name, item.name);
+        option.dataset.code = item.code;
+        select.add(option);
+      });
+      if (wanted) {
+        const match = Array.from(select.options).find(
+          (option) => option.value.toLocaleLowerCase() === wanted.toLocaleLowerCase()
+        );
+        if (match) select.value = match.value;
+      }
+    }
+
+    function resetLocationSelect(select, placeholder) {
+      select.replaceChildren(new Option(placeholder, ""));
+    }
+
+    function showLocationLoadError(select) {
+      resetLocationSelect(select, "Could not load — reload the page");
+    }
+
+    async function onLocationRegionChange() {
+      resetLocationSelect(provinceSelect, "— select province —");
+      resetLocationSelect(municipalitySelect, "— select municipality —");
+      resetLocationSelect(barangaySelect, "— select barangay —");
+      const code = regionSelect.selectedOptions[0]?.dataset.code;
+      if (!code) return;
+      try {
+        const provinces = await getLocationJSON(`/regions/${code}/provinces.json`);
+        if (provinces.length) {
+          fillLocationSelect(provinceSelect, provinces, "— select province —", "province");
+          if (provinceSelect.value) await onLocationProvinceChange();
+        } else {
+          provinceSelect.replaceChildren(new Option("Not applicable", "N/A"));
+          fillLocationSelect(
+            municipalitySelect,
+            await getLocationJSON(`/regions/${code}/cities-municipalities.json`),
+            "— select municipality —",
+            "municipality"
+          );
+          if (municipalitySelect.value) await onLocationMunicipalityChange();
+        }
+      } catch {
+        showLocationLoadError(provinceSelect);
+      }
+    }
+
+    async function onLocationProvinceChange() {
+      resetLocationSelect(municipalitySelect, "— select municipality —");
+      resetLocationSelect(barangaySelect, "— select barangay —");
+      const code = provinceSelect.selectedOptions[0]?.dataset.code;
+      if (!code) return;
+      try {
+        fillLocationSelect(
+          municipalitySelect,
+          await getLocationJSON(`/provinces/${code}/cities-municipalities.json`),
+          "— select municipality —",
+          "municipality"
+        );
+        if (municipalitySelect.value) await onLocationMunicipalityChange();
+      } catch {
+        showLocationLoadError(municipalitySelect);
+      }
+    }
+
+    async function onLocationMunicipalityChange() {
+      resetLocationSelect(barangaySelect, "— select barangay —");
+      const code = municipalitySelect.selectedOptions[0]?.dataset.code;
+      if (!code) return;
+      try {
+        fillLocationSelect(
+          barangaySelect,
+          await getLocationJSON(`/cities-municipalities/${code}/barangays.json`),
+          "— select barangay —",
+          "barangay"
+        );
+      } catch {
+        showLocationLoadError(barangaySelect);
+      }
+    }
+
+    regionSelect.addEventListener("change", onLocationRegionChange);
+    provinceSelect.addEventListener("change", onLocationProvinceChange);
+    municipalitySelect.addEventListener("change", onLocationMunicipalityChange);
+
+    (async () => {
+      try {
+        fillLocationSelect(
+          regionSelect,
+          await getLocationJSON("/regions.json"),
+          "— select region —",
+          "region"
+        );
+        if (regionSelect.value) await onLocationRegionChange();
+      } catch {
+        showLocationLoadError(regionSelect);
+      }
+    })();
   </script>
 {% endblock %}
