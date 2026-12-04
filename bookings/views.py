@@ -12,6 +12,8 @@ from doctors.models import Availability, Doctor
 
 from .forms import RescheduleDateForm
 
+DEFAULT_BOOKING_HOSPITAL = "Quezon Medical Center"
+
 
 def _my_appointments(request):
     """Only the patient's own bookings: their account's, plus ones made in this browser session."""
@@ -26,25 +28,22 @@ def booking_list(request):
     appointments = _my_appointments(request)
     qs = appointments
     query = request.GET.get("q", "").strip()
-    selected_hospital = request.GET.get("hospital", "").strip()
     status = request.GET.get("status", "")
 
     if query:
-        qs = qs.filter(
-            Q(doctor_name__icontains=query) | Q(specialization__icontains=query)
-            | Q(hospital_name__icontains=query)
-        )
-    if selected_hospital:
-        qs = qs.filter(hospital_name=selected_hospital)
+        if DEFAULT_BOOKING_HOSPITAL.casefold().find(query.casefold()) >= 0:
+            qs = appointments
+        else:
+            qs = qs.filter(
+                Q(doctor_name__icontains=query) | Q(specialization__icontains=query)
+            )
     if status in Appointment.Status.values:
         qs = qs.filter(status=status)
 
     return render(request, "bookings/list.html", {
         "appointments": qs.order_by("appointment_date", "appointment_time"),
         "q": query,
-        "hospitals": appointments.exclude(hospital_name="").order_by("hospital_name")
-        .values_list("hospital_name", flat=True).distinct(),
-        "selected_hospital": selected_hospital,
+        "hospital_name": DEFAULT_BOOKING_HOSPITAL,
         "status": status,
         "statuses": Appointment.Status.choices,
         "today": timezone.localdate(),
@@ -54,7 +53,10 @@ def booking_list(request):
 
 def booking_detail(request, pk):
     appointment = get_object_or_404(_my_appointments(request), pk=pk)
-    return render(request, "bookings/detail.html", {"a": appointment})
+    return render(request, "bookings/detail.html", {
+        "a": appointment,
+        "hospital_name": DEFAULT_BOOKING_HOSPITAL,
+    })
 
 
 def _available_doctors(appointment):

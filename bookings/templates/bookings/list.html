@@ -10,16 +10,9 @@
     <input type="search" name="q" value="{{ q }}" placeholder="Search for your bookings ..." aria-label="Search your bookings">
   </label>
 
-  <details class="filter-wrap" {% if status or selected_hospital %}open{% endif %}>
+  <details class="filter-wrap" {% if status %}open{% endif %}>
     <summary class="filter-btn"><i class="bi bi-sliders" aria-hidden="true"></i> FILTER</summary>
     <div class="filter-panel">
-      <label for="hospital">Hospital</label>
-      <select name="hospital" id="hospital" aria-label="Filter by hospital">
-        <option value="">All hospitals</option>
-        {% for hospital in hospitals %}
-          <option value="{{ hospital }}" {% if hospital == selected_hospital %}selected{% endif %}>{{ hospital }}</option>
-        {% endfor %}
-      </select>
       <label for="status">Status</label>
       <select name="status" id="status">
         <option value="">All</option>
@@ -49,7 +42,7 @@
       <div class="when-row">
         <i class="bi bi-calendar-check" aria-hidden="true"></i>
         <div>
-          <p class="place">{% if a.hospital_name %}{{ a.hospital_name }}{% else %}Hospital to be assigned{% endif %}</p>
+          <p class="place">{{ hospital_name }}</p>
           <p class="time">
             {% if a.appointment_date == today %}Today{% elif a.appointment_date == tomorrow %}Tomorrow{% else %}{{ a.appointment_date|date:"M j, Y" }}{% endif %},
             {% if a.appointment_time %}{{ a.appointment_time|time:"g:i A" }}{% else %}time to be confirmed{% endif %}
@@ -68,7 +61,7 @@
   {% empty %}
   <div class="empty">
     <i class="bi bi-calendar2-x" aria-hidden="true"></i>
-    <p>{% if q or status or selected_hospital %}No bookings match your search.{% else %}You have no bookings yet.{% endif %}</p>
+    <p>{% if q or status %}No bookings match your search.{% else %}You have no bookings yet.{% endif %}</p>
     <a href="{% url 'home:home' %}" class="btn btn-sm">Book an appointment</a>
   </div>
   {% endfor %}

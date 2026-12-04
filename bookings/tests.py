@@ -94,7 +94,7 @@ class BookingAccessTests(TestCase):
         self.assertContains(response, "SESSION_BOOKING")
         self.assertNotContains(response, "OTHER_BOOKING")
 
-    def test_booking_list_filters_by_hospital(self):
+    def test_booking_filter_has_no_hospital_option_and_uses_default_hospital(self):
         patient = get_user_model().objects.create_user(username="patient", password="test")
         self.create_appointment("GENERAL_MEDICINE", patient, hospital_name="North Hospital")
         self.create_appointment("PEDIATRICS", patient, hospital_name="South Hospital")
@@ -103,8 +103,25 @@ class BookingAccessTests(TestCase):
         response = self.client.get(reverse("bookings:list"), {"hospital": "North Hospital"})
 
         self.assertContains(response, "GENERAL_MEDICINE")
-        self.assertNotContains(response, "PEDIATRICS")
-        self.assertContains(response, 'option value="North Hospital" selected')
+        self.assertContains(response, "PEDIATRICS")
+        self.assertContains(response, "Quezon Medical Center", count=2)
+        self.assertNotContains(response, 'id="hospital"')
+        self.assertContains(response, 'id="status"')
+
+        response = self.client.get(reverse("bookings:list"), {"q": "Quezon Medical Center"})
+
+        self.assertContains(response, "GENERAL_MEDICINE")
+        self.assertContains(response, "PEDIATRICS")
+
+    def test_booking_detail_uses_default_hospital(self):
+        patient = get_user_model().objects.create_user(username="patient", password="test")
+        appointment = self.create_appointment("GENERAL_MEDICINE", patient, hospital_name="North Hospital")
+        self.client.force_login(patient)
+
+        response = self.client.get(reverse("bookings:detail", args=[appointment.pk]))
+
+        self.assertContains(response, "Quezon Medical Center")
+        self.assertNotContains(response, "North Hospital")
 
     def test_patient_cannot_open_another_accounts_booking(self):
         patient = get_user_model().objects.create_user(username="patient", password="test")

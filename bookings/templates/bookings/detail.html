@@ -17,7 +17,7 @@
       <div><dt>Status:</dt><dd>{{ a.get_status_display }}</dd></div>
       <div><dt>Specialization:</dt><dd>{{ a.specialization }}</dd></div>
       <div><dt>Doctor:</dt><dd>{{ a.doctor_name|default:"To be assigned" }}</dd></div>
-      <div><dt>Hospital:</dt><dd>{{ a.hospital_name|default:"To be assigned" }}</dd></div>
+      <div><dt>Hospital:</dt><dd>{{ hospital_name }}</dd></div>
       <div><dt>Date:</dt><dd>{{ a.appointment_date|date:"F j, Y" }}</dd></div>
       <div><dt>Time:</dt><dd>{% if a.appointment_time %}{{ a.appointment_time|time:"g:i A" }}{% else %}To be confirmed{% endif %}</dd></div>
     </dl>
