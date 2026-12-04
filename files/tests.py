@@ -43,7 +43,18 @@ class FileAccessTests(TestCase):
         self.assertContains(response, "All Files")
         self.assertContains(response, "Prescription")
         self.assertContains(response, "Lab Tests")
+        self.assertContains(response, "lab-test-logo")
         self.assertContains(response, "Files from your doctors or lab tests will go here.")
+
+    def test_lab_tests_category_uses_same_active_state_as_all_files(self):
+        response = self.client.get(reverse("files:list"), {"type": "LAB"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'href="{reverse("files:list")}?type=LAB" class="selected"',
+        )
+        self.assertContains(response, "lab-test-logo")
 
     def test_patient_cannot_download_another_patients_file(self):
         patient = self.create_patient("patient")

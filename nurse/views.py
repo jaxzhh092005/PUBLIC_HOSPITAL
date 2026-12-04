@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -110,7 +110,11 @@ def _patient_age(birthdate, today):
 
 def _check_in_context(nurse, walk_in_form=None, search=""):
     today = timezone.localdate()
-    appointments = _check_in_appointments(nurse, today)
+    appointments = _check_in_appointments(nurse, today).annotate(
+        has_vitals=Exists(
+            VitalSign.objects.filter(appointment_id=OuterRef("pk"))
+        )
+    )
     if search:
         appointments = appointments.filter(_appointment_search_filter(search))
     return {
@@ -343,7 +347,7 @@ class VitalsView(NurseBaseView):
         vital.patient = _patient_for_appointment(appointment)
         vital.save()
         messages.success(request, "Vitals saved for this appointment.")
-        return redirect(f"{reverse('nurse:vitals')}?appointment={appointment.pk}")
+        return redirect("nurse:check_in")
 
 
 class RecordsView(NurseBaseView):
@@ -486,7 +490,7 @@ class CheckInAppointmentView(NurseRequiredMixin, View):
             appointment.arrival_time = arrival_time
             appointment.save(update_fields=("status", "arrival_time"))
 
-        message = f"{appointment.display_name} has been checked in."
+        message = "Patient has been check-in."
         messages.success(request, message)
         return JsonResponse(
             {

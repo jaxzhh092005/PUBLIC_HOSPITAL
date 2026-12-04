@@ -81,6 +81,17 @@
   </div>
 {% endblock %}
 
+{% block page_footer %}
+  <footer class="portal-footer">
+    <div class="footer-links">
+      <a href="{% url 'landing' %}">About us</a>
+      <a href="{% url 'landing' %}">Privacy policy</a>
+      <a href="{% url 'landing' %}">Terms &amp; conditions</a>
+    </div>
+    <span>© {% now "Y" %} Hospital Schedule · Nurse workspace</span>
+  </footer>
+{% endblock %}
+
 {% block extra_js %}
   {{ block.super }}
   <script>
