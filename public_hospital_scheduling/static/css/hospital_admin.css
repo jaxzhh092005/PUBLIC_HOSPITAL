@@ -319,6 +319,7 @@ h1 {
 .file-filters { grid-template-columns: minmax(200px, 2fr) minmax(150px, 1fr) auto; }
 .file-filters .appointment-filter-actions { grid-column: auto; }
 .appointment-table td:last-child { text-align: right; }
+.appointment-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .appointment-patient-link { text-decoration: none; }
 .appointment-patient-link:hover strong { color: #087c6e; }
 .appointment-detail-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); align-items: start; gap: 17px; }

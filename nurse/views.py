@@ -94,6 +94,62 @@ def _arrived_appointment_for_nurse(nurse, appointment_id, *, today=None):
     )
 
 
+def _patient_identity(appointment):
+    return (
+        appointment.first_name.strip().casefold(),
+        appointment.middle_name.strip().casefold(),
+        appointment.last_name.strip().casefold(),
+        appointment.suffix.strip().casefold(),
+        appointment.birthdate,
+    )
+
+
+def _same_patient_appointment_filter(appointment):
+    return Q(
+        first_name__iexact=appointment.first_name.strip(),
+        middle_name__iexact=appointment.middle_name.strip(),
+        last_name__iexact=appointment.last_name.strip(),
+        suffix__iexact=appointment.suffix.strip(),
+        birthdate=appointment.birthdate,
+    )
+
+
+def _records_patient_list(nurse):
+    appointments = Appointment.objects.filter(
+        _nurse_hospital_appointment_filter(nurse),
+    ).select_related(
+        "doctor",
+        "doctor__user",
+        "user",
+    ).order_by(
+        "-appointment_date",
+        "-appointment_time",
+        "-pk",
+    )
+    representatives = {}
+    for appointment in appointments:
+        identity = _patient_identity(appointment)
+        representative = representatives.get(identity)
+        if representative is None or (
+            appointment.status == Appointment.Status.ARRIVED
+            and representative.status != Appointment.Status.ARRIVED
+        ):
+            representatives[identity] = appointment
+    return sorted(
+        representatives.values(),
+        key=lambda appointment: appointment.patient_name.casefold(),
+    )
+
+
+def _records_appointment_for_nurse(nurse, appointment_id):
+    return get_object_or_404(
+        Appointment.objects.filter(
+            _nurse_hospital_appointment_filter(nurse),
+        ),
+        pk=appointment_id,
+    )
+
+
 def _patient_for_appointment(appointment):
     if not appointment.user_id:
         return None
@@ -161,47 +217,21 @@ def _vitals_context(nurse, appointment_id=None, vital_form=None):
 
 def _record_tab_context(nurse, appointment):
     patient = _patient_for_appointment(appointment)
-
-    if appointment.user_id:
-        hospital_appointment_filter = _nurse_hospital_appointment_filter(
-            nurse,
-            prefix="appointment__",
-        )
-        history = Appointment.objects.filter(
-            user_id=appointment.user_id,
-        ).filter(_nurse_hospital_appointment_filter(nurse)).select_related(
-            "doctor",
-            "doctor__user",
-            "user",
-        ).order_by(
-            "-appointment_date",
-            "-appointment_time",
-        )
-        vital_filter = (
-            Q(appointment_id=appointment.pk)
-            | Q(
-                appointment__user_id=appointment.user_id,
-            ) & hospital_appointment_filter
-        )
-        note_filter = (
-            Q(appointment_id=appointment.pk)
-            | Q(
-                appointment__user_id=appointment.user_id,
-            ) & hospital_appointment_filter
-        )
-        if patient:
-            vital_filter |= Q(
-                patient_id=patient.pk,
-                recorded_by__hospital_id=nurse.hospital_id,
-            )
-            note_filter |= Q(
-                patient_id=patient.pk,
-                author__hospital_id=nurse.hospital_id,
-            )
-    else:
-        history = Appointment.objects.filter(pk=appointment.pk)
-        vital_filter = Q(appointment_id=appointment.pk)
-        note_filter = Q(appointment_id=appointment.pk)
+    history = Appointment.objects.filter(
+        _nurse_hospital_appointment_filter(nurse),
+    ).filter(
+        _same_patient_appointment_filter(appointment),
+    ).select_related(
+        "doctor",
+        "doctor__user",
+        "user",
+    ).order_by(
+        "-appointment_date",
+        "-appointment_time",
+    )
+    history_ids = history.values("pk")
+    vital_filter = Q(appointment_id__in=history_ids)
+    note_filter = Q(appointment_id__in=history_ids)
 
     vitals = (
         VitalSign.objects.filter(vital_filter)
@@ -240,11 +270,27 @@ def _records_context(
     note_form=None,
     note_modal_open=False,
 ):
-    arrived_appointments = list(_arrived_appointments(nurse))
+    patient_appointments = _records_patient_list(nurse)
     if appointment_id:
-        selected_appointment = _arrived_appointment_for_nurse(nurse, appointment_id)
+        requested_appointment = _records_appointment_for_nurse(nurse, appointment_id)
+        selected_identity = _patient_identity(requested_appointment)
+        selected_appointment = next(
+            (
+                appointment
+                for appointment in patient_appointments
+                if _patient_identity(appointment) == selected_identity
+            ),
+            requested_appointment,
+        )
     else:
-        selected_appointment = arrived_appointments[0] if arrived_appointments else None
+        selected_appointment = next(
+            (
+                appointment
+                for appointment in patient_appointments
+                if appointment.status == Appointment.Status.ARRIVED
+            ),
+            patient_appointments[0] if patient_appointments else None,
+        )
 
     if tab not in RECORD_TABS:
         tab = "history"
@@ -259,7 +305,7 @@ def _records_context(
     context = {
         "nurse": nurse,
         "today": today,
-        "arrived_appointments": arrived_appointments,
+        "patient_appointments": patient_appointments,
         "selected_appointment": selected_appointment,
         "patient": patient,
         "patient_age": _patient_age(birthdate, today),
@@ -346,8 +392,18 @@ class VitalsView(NurseBaseView):
         vital.recorded_by = nurse
         vital.patient = _patient_for_appointment(appointment)
         vital.save()
-        messages.success(request, "Vitals saved for this appointment.")
-        return redirect("nurse:check_in")
+        appointment.status = Appointment.Status.CONFIRMED
+        appointment.save(update_fields=("status",))
+        messages.success(request, "Vitals saved. The patient is now in the doctor's queue.")
+        remaining_arrived = _arrived_appointments(
+            nurse,
+            today=timezone.localdate(),
+        ).exclude(pk=appointment.pk)
+        if remaining_arrived.exists():
+            return redirect(
+                f"{reverse('nurse:vitals')}?appointment={remaining_arrived.first().pk}"
+            )
+        return redirect("nurse:vitals")
 
 
 class RecordsView(NurseBaseView):
@@ -375,7 +431,7 @@ class RecordTabPartialView(NurseRequiredMixin, View):
             raise Http404("Unknown patient record tab.")
 
         nurse = _nurse_for_user(request.user)
-        appointment = _arrived_appointment_for_nurse(nurse, appointment_id)
+        appointment = _records_appointment_for_nurse(nurse, appointment_id)
         return render(
             request,
             template_name,
@@ -480,6 +536,7 @@ class CheckInAppointmentView(NurseRequiredMixin, View):
             if appointment.status not in (
                 Appointment.Status.PENDING,
                 Appointment.Status.CONFIRMED,
+                Appointment.Status.ACCEPTED,
             ):
                 message = "This appointment cannot be checked in from its current status."
                 messages.error(request, message)
@@ -490,7 +547,7 @@ class CheckInAppointmentView(NurseRequiredMixin, View):
             appointment.arrival_time = arrival_time
             appointment.save(update_fields=("status", "arrival_time"))
 
-        message = "Patient has been check-in."
+        message = f"{appointment.patient_name} has been checked in."
         messages.success(request, message)
         return JsonResponse(
             {

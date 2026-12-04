@@ -23,6 +23,7 @@ from public_hospital_scheduling.admin_dashboard import (
     account_edit,
     account_list,
     advanced_admin,
+    appointment_delete,
     appointment_detail,
     appointment_valid_id,
     appointment_list,
@@ -49,6 +50,7 @@ from doctors.portal import (
     doctor_dashboard,
     doctor_appointment_detail,
     doctor_appointment_valid_id,
+    save_prescription,
 )
 from nurse.views import NurseDashboardRedirectView
 
@@ -60,6 +62,11 @@ urlpatterns = [
         'HospitalSchedulingAdmin/appointments/<int:appointment_id>/',
         appointment_detail,
         name='admin-appointment-detail',
+    ),
+    path(
+        'HospitalSchedulingAdmin/appointments/<int:appointment_id>/delete/',
+        appointment_delete,
+        name='admin-appointment-delete',
     ),
     path(
         'HospitalSchedulingAdmin/appointments/<int:appointment_id>/valid-id/',
@@ -99,6 +106,11 @@ urlpatterns = [
         'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/',
         doctor_appointment_detail,
         name='doctor-appointment-detail',
+    ),
+    path(
+        'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/prescription/',
+        save_prescription,
+        name='doctor-save-prescription',
     ),
     path(
         'HospitalSchedulingAdmin/doctor/appointments/<int:appointment_id>/valid-id/',

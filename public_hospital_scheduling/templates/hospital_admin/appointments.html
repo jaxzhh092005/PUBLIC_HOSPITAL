@@ -47,7 +47,15 @@
               <td>{{ appointment.appointment_date|date:"M j, Y" }}{% if appointment.appointment_time %}<small>{{ appointment.appointment_time|time:"g:i A" }}</small>{% endif %}</td>
               <td><span class="status status-{{ appointment.status|lower }}">{{ appointment.get_status_display }}</span></td>
               <td>{{ appointment.created_at|date:"M j, Y, g:i A" }}</td>
-              <td><a class="text-link" href="{% url 'admin-appointment-detail' appointment.pk %}">Open</a></td>
+              <td class="appointment-actions">
+                <a class="text-link" href="{% url 'admin-appointment-detail' appointment.pk %}">Open</a>
+                {% if perms.appointments.delete_appointment %}
+                  <form method="post" action="{% url 'admin-appointment-delete' appointment.pk %}" onsubmit="return confirm('Delete this appointment?');">
+                    {% csrf_token %}
+                    <button class="text-button text-button-danger" type="submit">Delete</button>
+                  </form>
+                {% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>

@@ -1,7 +1,7 @@
 {% extends "nurse/base_nurse.html" %}
 
 {% block nurse_hero_title %}RECORDS{% endblock %}
-{% block nurse_hero_subtitle %}Record measurements for patients who have arrived{% endblock %}
+{% block nurse_hero_subtitle %}Review patient records and visit history{% endblock %}
 
 {% block nurse_content %}
   <div class="records-workspace-grid">
@@ -9,30 +9,35 @@
       <h2 id="records-search-title">Search Patients</h2>
       <label class="nurse-search records-search" for="patientSearch">
         <i class="bi bi-search" aria-hidden="true"></i>
-        <span class="sr">Search arrived patients</span>
+        <span class="sr">Search patients</span>
         <input id="patientSearch" type="search" placeholder="Search by patient name" autocomplete="off">
       </label>
 
       <ul class="records-patient-list" id="recordsPatientList">
-        {% for appointment in arrived_appointments %}
+        {% for appointment in patient_appointments %}
           <li class="records-patient-item"
-              data-patient-name="{{ appointment.display_name|lower }}">
+              data-patient-name="{{ appointment.patient_name|lower }}">
             <a class="records-patient-link{% if selected_appointment.pk == appointment.pk %} is-selected{% endif %}"
                href="?appointment={{ appointment.pk }}&amp;tab={{ tab }}"
                {% if selected_appointment.pk == appointment.pk %}aria-current="page"{% endif %}>
-              <strong>{{ appointment.display_name }}</strong>
+              <strong>{{ appointment.patient_name }}</strong>
               <span>
-                Arrived -
-                {% if appointment.arrival_time %}
-                  {{ appointment.arrival_time|date:"g:i A" }}
+                {% if appointment.status == "arrived" %}
+                  Arrived -
+                  {% if appointment.arrival_time %}
+                    {{ appointment.arrival_time|date:"g:i A" }}
+                  {% else %}
+                    time not recorded
+                  {% endif %}
                 {% else %}
-                  time not recorded
+                  {{ appointment.get_status_display }} -
+                  {{ appointment.appointment_date|date:"M j, Y" }}
                 {% endif %}
               </span>
             </a>
           </li>
         {% empty %}
-          <li class="records-list-empty">No arrived patients found.</li>
+          <li class="records-list-empty">No patients found.</li>
         {% endfor %}
       </ul>
       <p class="records-no-match" id="recordsNoMatch" hidden>No patients match that search.</p>
@@ -43,15 +48,17 @@
         <div class="records-detail-heading">
           <div>
             <p class="nurse-eyebrow">PATIENT RECORD</p>
-            <h2>{{ selected_appointment.display_name }}</h2>
+            <h2>{{ selected_appointment.patient_name }}</h2>
             <p class="patient-age-id">
               Age / ID: {{ patient_age|default_if_none:"—" }} / {{ patient_id_label }}
             </p>
           </div>
-          <button class="pill-btn pill-btn--primary" type="button" data-dialog-open="patientNoteDialog">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            Add note
-          </button>
+          {% if selected_appointment.status == "arrived" %}
+            <button class="pill-btn pill-btn--primary" type="button" data-dialog-open="patientNoteDialog">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i>
+              Add note
+            </button>
+          {% endif %}
         </div>
 
         <nav class="pill-tabs records-tabs" aria-label="Patient records">
@@ -99,7 +106,7 @@
       {% else %}
         <div class="nurse-empty">
           <i class="bi bi-person-lines-fill" aria-hidden="true"></i>
-          <h2>Select an arrived patient</h2>
+          <h2>Select a patient</h2>
           <p>Choose a patient from the list to review their record.</p>
         </div>
       {% endif %}

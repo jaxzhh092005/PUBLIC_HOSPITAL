@@ -14,6 +14,12 @@
       <a href="{% url 'files:list' %}?type=PRESCRIPTION" {% if file_type == 'PRESCRIPTION' %}class="selected"{% endif %}>
         <i class="bi bi-prescription2" aria-hidden="true"></i> Prescription
       </a>
+      <a href="{% url 'files:list' %}?type=VITALS" {% if file_type == 'VITALS' %}class="selected"{% endif %}>
+        <i class="bi bi-heart-pulse" aria-hidden="true"></i> Vital Signs
+      </a>
+      <a href="{% url 'files:list' %}?type=HISTORY" {% if file_type == 'HISTORY' %}class="selected"{% endif %}>
+        <i class="bi bi-journal-medical" aria-hidden="true"></i> History
+      </a>
       <a href="{% url 'files:list' %}?type=LAB" {% if file_type == 'LAB' %}class="selected"{% endif %}>
         <i class="bi bi-clipboard2-pulse lab-test-logo" aria-hidden="true"></i> Lab Tests
       </a>
@@ -27,19 +33,135 @@
       <input type="search" name="q" value="{{ q }}" placeholder="Search for files ..." aria-label="Search files">
     </form>
 
-    {% if files %}
+    {% if records %}
       <ul class="file-list">
-        {% for file in files %}
-          <li class="file-item">
-            <div class="file-icon"><i class="bi bi-file-earmark-medical" aria-hidden="true"></i></div>
-            <div class="file-info">
-              <strong>{{ file.document.name }}</strong>
-              <span>{{ file.get_file_type_display }} · {{ file.uploaded_at|date:"M j, Y" }}</span>
-            </div>
-            <a class="file-download" href="{% url 'files:download' file.pk %}" aria-label="Download {{ file.get_file_type_display }}">
-              <i class="bi bi-download" aria-hidden="true"></i>
-            </a>
+        {% for record in records %}
+          {% if record.kind == "prescription" %}
+            <li class="file-item file-item-prescription">
+              <button class="prescription-row" type="button"
+                      data-prescription-open="prescriptionDialog{{ record.prescription.pk }}"
+                      aria-controls="prescriptionDialog{{ record.prescription.pk }}"
+                      aria-expanded="false">
+                <span class="file-icon" aria-hidden="true"><i class="bi bi-prescription2"></i></span>
+                <span class="file-info">
+                  <strong>Prescription · {{ record.prescription.appointment.specialization }}</strong>
+                  <span>{{ record.prescription.appointment.patient_name }} · {{ record.date|date:"M j, Y" }}</span>
+                </span>
+                <i class="bi bi-chevron-down record-open-icon" aria-hidden="true"></i>
+              </button>
+              <dialog class="prescription-dialog" id="prescriptionDialog{{ record.prescription.pk }}">
+                <article class="prescription-paper">
+                  <header class="prescription-header">
+                    <div>
+                      <p class="prescription-eyebrow">PATIENT PRESCRIPTION</p>
+                      <h1>Dr. {{ record.prescription.doctor.user.get_full_name|default:record.prescription.doctor.user.username }}</h1>
+                      <p>{{ record.prescription.doctor.specialization }} · {{ record.prescription.doctor.hospital.name }}</p>
+                      <p>Patient: {{ record.prescription.appointment.patient_name }}</p>
+                      <p>Date: {{ record.date|date:"F j, Y" }}</p>
+                    </div>
+                    <button class="prescription-icon-close" type="button" data-prescription-close aria-label="Close prescription">
+                      <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                  </header>
+
+                  {% if record.prescription.diagnosis %}<p class="prescription-diagnosis"><strong>Diagnosis:</strong> {{ record.prescription.diagnosis }}</p>{% endif %}
+                  {% if record.prescription.allergies %}<p class="prescription-diagnosis"><strong>Allergies:</strong> {{ record.prescription.allergies }}</p>{% endif %}
+
+                  <section class="prescription-medications" aria-labelledby="prescriptionMedications{{ record.prescription.pk }}">
+                    <h2 id="prescriptionMedications{{ record.prescription.pk }}">Medications</h2>
+                    <div class="prescription-table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th scope="col">Medication</th>
+                            <th scope="col">Dosage</th>
+                            <th scope="col">Frequency</th>
+                            <th scope="col">Duration</th>
+                            <th scope="col">Quantity</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for medicine in record.medications %}
+                            <tr>
+                              <td>{{ medicine.name|default:"—" }}</td>
+                              <td>{{ medicine.dosage|default:"—" }}</td>
+                              <td>{{ medicine.frequency|default:"—" }}</td>
+                              <td>{{ medicine.duration|default:"—" }}</td>
+                              <td>{{ medicine.quantity|default:"—" }}</td>
+                            </tr>
+                          {% empty %}
+                            <tr><td colspan="5">No medications listed.</td></tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  <section class="prescription-instructions">
+                    <h2>Instructions</h2>
+                    <p>{{ record.prescription.instructions|default:"No additional instructions."|linebreaksbr }}</p>
+                  </section>
+
+                  <div class="prescription-dialog-actions">
+                    <button class="prescription-print-button" type="button" data-prescription-print>Print / Save as PDF</button>
+                  </div>
+                </article>
+              </dialog>
+            </li>
+          {% else %}
+          <li class="file-item file-item-expandable">
+            <details class="record-details">
+              <summary>
+                <span class="file-icon" aria-hidden="true">
+                  {% if record.kind == "vitals" %}
+                    <i class="bi bi-heart-pulse"></i>
+                  {% elif record.kind == "history" %}
+                    <i class="bi bi-journal-medical"></i>
+                  {% elif record.kind == "note" %}
+                    <i class="bi bi-journal-text"></i>
+                  {% else %}
+                    <i class="bi bi-file-earmark-medical"></i>
+                  {% endif %}
+                </span>
+                <span class="file-info">
+                  {% if record.kind == "file" %}
+                    <strong>{{ record.file.document.name }}</strong>
+                    <span>{{ record.file.get_file_type_display }} · {{ record.date|date:"M j, Y" }}</span>
+                  {% elif record.kind == "vitals" %}
+                    <strong>Vital signs · {{ record.vital.appointment.patient_name }}</strong>
+                    <span>Recorded {{ record.date|date:"M j, Y, g:i A" }}</span>
+                  {% elif record.kind == "history" %}
+                    <strong>{{ record.appointment.patient_name }} · {{ record.appointment.specialization }} appointment</strong>
+                    <span>{{ record.date|date:"M j, Y" }} · {{ record.appointment.get_status_display }}</span>
+                  {% else %}
+                    <strong>Nurse note · {{ record.note.appointment.patient_name }}</strong>
+                    <span>{{ record.date|date:"M j, Y, g:i A" }}</span>
+                  {% endif %}
+                </span>
+                <i class="bi bi-chevron-down record-open-icon" aria-hidden="true"></i>
+              </summary>
+              <div class="record-expanded">
+                {% if record.kind == "file" %}
+                  <a class="record-open-link" href="{{ record.download_url }}">Open or download file</a>
+                {% elif record.kind == "vitals" %}
+                  <p><strong>Blood pressure:</strong> {{ record.vital.blood_pressure }} · <strong>Pulse:</strong> {{ record.vital.pulse_rate }} bpm</p>
+                  <p><strong>Temperature:</strong> {{ record.vital.temperature }} °C · <strong>Oxygen:</strong> {{ record.vital.oxygen }}%</p>
+                  {% if record.vital.weight or record.vital.height %}<p>{% if record.vital.weight %}<strong>Weight:</strong> {{ record.vital.weight }} kg{% endif %}{% if record.vital.weight and record.vital.height %} · {% endif %}{% if record.vital.height %}<strong>Height:</strong> {{ record.vital.height }} cm{% endif %}</p>{% endif %}
+                  {% if record.vital.notes %}<p><strong>Notes:</strong> {{ record.vital.notes }}</p>{% endif %}
+                  {% if record.vital.recorded_by %}<p><strong>Recorded by:</strong> {{ record.vital.recorded_by.user.get_full_name|default:record.vital.recorded_by.user.username }}</p>{% endif %}
+                {% elif record.kind == "history" %}
+                  {% if record.doctor_name %}<p><strong>Doctor:</strong> {{ record.doctor_name }}</p>{% endif %}
+                  <p><strong>Specialty:</strong> {{ record.appointment.specialization }}</p>
+                  {% if record.appointment.appointment_time %}<p><strong>Time:</strong> {{ record.appointment.appointment_time|time:"g:i A" }}</p>{% endif %}
+                  {% if record.appointment.reason %}<p><strong>Visit reason:</strong> {{ record.appointment.reason }}</p>{% endif %}
+                {% else %}
+                  <p>{{ record.note.text|linebreaksbr }}</p>
+                  <p><strong>Recorded by:</strong> {{ record.note.author.user.get_full_name|default:record.note.author.user.username }}</p>
+                {% endif %}
+              </div>
+            </details>
           </li>
+          {% endif %}
         {% endfor %}
       </ul>
     {% else %}
@@ -48,9 +170,38 @@
           <i class="bi bi-file-earmark-medical"></i>
           <i class="bi bi-file-earmark-text"></i>
         </div>
-        <p>{% if q or file_type %}No files match your search.{% else %}Files from your doctors or lab tests will go here.{% endif %}</p>
+        <p>{% if q or file_type %}No records match your search.{% else %}Prescriptions, vital signs, visit history, and uploaded files will appear here.{% endif %}</p>
       </div>
     {% endif %}
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+  {{ block.super }}
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll("[data-prescription-open]").forEach((button) => {
+        const dialog = document.getElementById(button.dataset.prescriptionOpen);
+        if (!dialog || typeof dialog.showModal !== "function") return;
+
+        button.addEventListener("click", () => {
+          dialog.showModal();
+          button.setAttribute("aria-expanded", "true");
+        });
+        dialog.addEventListener("close", () => {
+          button.setAttribute("aria-expanded", "false");
+        });
+        dialog.querySelector("[data-prescription-close]").addEventListener("click", () => {
+          dialog.close();
+        });
+        dialog.querySelector("[data-prescription-print]").addEventListener("click", () => {
+          window.print();
+        });
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+      });
+    });
+  </script>
 {% endblock %}

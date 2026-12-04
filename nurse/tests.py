@@ -99,6 +99,16 @@ class NurseViewTests(TestCase):
                     fetch_redirect_response=False,
                 )
 
+    def test_nurse_dashboard_uses_workspace_footer(self):
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(reverse("nurse:check_in"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="nurse-footer"')
+        self.assertContains(response, "Hospital Schedule · Nurse workspace")
+        self.assertNotContains(response, 'class="site-footer"')
+
     def nurse_urls(self):
         return (
             reverse("nurse-dashboard"),
@@ -175,7 +185,8 @@ class NurseViewTests(TestCase):
         response = self.client.get(reverse("nurse:check_in"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Patient Account")
+        self.assertContains(response, "Ada Patient")
+        self.assertNotContains(response, "Patient Account")
         self.assertContains(response, "Morgan Lee")
 
     def test_nurse_workspace_routes_resolve_and_render(self):
@@ -336,6 +347,20 @@ class NurseViewTests(TestCase):
             {appointment.pk for appointment in response.context["appointments"]},
             {today_appointment.pk, past_confirmed.pk, future_confirmed.pk},
         )
+
+    def test_check_in_uses_name_entered_on_appointment_form(self):
+        patient_user = self.user_model.objects.create_user(
+            username="checkin-patient",
+            first_name="Account",
+            last_name="Name",
+        )
+        self.create_appointment(first_name="Booking", user=patient_user)
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(reverse("nurse:check_in"))
+
+        self.assertContains(response, "Booking Patient")
+        self.assertNotContains(response, "Account Name")
 
     def test_check_in_search_finds_confirmed_dates_but_keeps_actions_today_only(self):
         today = timezone.localdate()
@@ -532,6 +557,23 @@ class NurseViewTests(TestCase):
             ["Completed"],
         )
 
+    def test_appointments_page_shows_name_entered_on_booking_form(self):
+        patient_user = self.user_model.objects.create_user(
+            username="appointment-patient",
+            first_name="Account",
+            last_name="Name",
+        )
+        self.create_appointment(
+            first_name="Booking",
+            user=patient_user,
+        )
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(reverse("nurse:appointments"), {"tab": "today"})
+
+        self.assertContains(response, "Booking Patient")
+        self.assertNotContains(response, "Account Name")
+
     def test_appointments_empty_state_matches_doctor_card_layout(self):
         self.client.force_login(self.nurse_user)
 
@@ -604,10 +646,9 @@ class NurseViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(
-            response,
-            reverse("nurse:check_in"),
-        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertRedirects(response, reverse("nurse:vitals"))
         vital = VitalSign.objects.get(appointment=appointment)
         self.assertEqual(vital.recorded_by, self.nurse)
         self.assertEqual(vital.patient, patient)
@@ -646,10 +687,9 @@ class NurseViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(
-            response,
-            reverse("nurse:check_in"),
-        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertRedirects(response, reverse("nurse:vitals"))
         vital = VitalSign.objects.get(appointment=appointment)
         self.assertIsNone(vital.patient)
         self.assertEqual(vital.recorded_by, self.nurse)
@@ -723,6 +763,59 @@ class NurseViewTests(TestCase):
         self.assertEqual(response.context["patient"], patient)
         self.assertContains(files_response, "Lab Result")
         self.assertContains(files_response, "lab-result.pdf")
+
+    def test_records_lists_all_patients_and_keeps_history_with_matching_name(self):
+        patient_user = self.user_model.objects.create_user(
+            username="shared-booking-account",
+            first_name="Account",
+            last_name="Holder",
+        )
+        current_visit = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.ARRIVED,
+            user=patient_user,
+        )
+        previous_visit = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.COMPLETED,
+            appointment_date=timezone.localdate() - timezone.timedelta(days=1),
+            user=patient_user,
+        )
+        other_patient_visit = self.create_appointment(
+            first_name="Bob",
+            status=Appointment.Status.CONFIRMED,
+            user=patient_user,
+        )
+        other_patient_vital = VitalSign.objects.create(
+            appointment=other_patient_visit,
+            recorded_by=self.nurse,
+            temperature="36.50",
+            blood_pressure="120/80",
+            pulse_rate=70,
+            oxygen=98,
+        )
+        other_patient_note = PatientNote.objects.create(
+            appointment=other_patient_visit,
+            author=self.nurse,
+            text="This note belongs to Bob.",
+        )
+        self.client.force_login(self.nurse_user)
+
+        response = self.client.get(
+            reverse("nurse:records"),
+            {"appointment": current_visit.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Alice Patient")
+        self.assertContains(response, "Bob Patient")
+        self.assertEqual(len(response.context["patient_appointments"]), 2)
+        self.assertSetEqual(
+            {visit.pk for visit in response.context["history"]},
+            {current_visit.pk, previous_visit.pk},
+        )
+        self.assertNotIn(other_patient_vital, response.context["vitals"])
+        self.assertNotIn(other_patient_note, response.context["notes"])
 
     def test_record_note_is_saved_with_nurse_patient_and_appointment(self):
         patient_user = self.user_model.objects.create_user(

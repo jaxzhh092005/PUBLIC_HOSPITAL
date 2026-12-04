@@ -400,6 +400,74 @@ class DoctorPortalTests(TestCase):
                 self.assertContains(response, title)
                 self.assertContains(response, "doctors/css/portal.css")
 
+    def test_records_lists_only_patients_with_recorded_vitals(self):
+        with_vitals = self.create_appointment(
+            doctor_name=f"Dr. {self.user.get_full_name()}",
+            first_name="Vitals",
+            last_name="Patient",
+        )
+        self.create_appointment(
+            doctor_name=f"Dr. {self.user.get_full_name()}",
+            first_name="No",
+            last_name="Vitals",
+        )
+        VitalSign.objects.create(
+            appointment=with_vitals,
+            temperature=36.75,
+            blood_pressure="120/80",
+            pulse_rate=72,
+            oxygen=98,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "records"},
+        )
+
+        self.assertContains(response, "Vitals Patient")
+        self.assertNotContains(response, "No Vitals")
+
+    def test_patient_history_is_scoped_to_selected_person(self):
+        patient_account = get_user_model().objects.create_user(
+            username="family.account",
+            email="family@example.com",
+            password="FamilyPass!9284",
+            role="PATIENT",
+        )
+        selected = self.create_appointment(
+            user=patient_account,
+            doctor_name=f"Dr. {self.user.get_full_name()}",
+            first_name="Taylor",
+            last_name="Patient",
+            birthdate=date(1990, 1, 1),
+            appointment_date=timezone.localdate(),
+        )
+        VitalSign.objects.create(
+            appointment=selected,
+            temperature=36.75,
+            blood_pressure="120/80",
+            pulse_rate=72,
+            oxygen=98,
+        )
+        self.create_appointment(
+            user=patient_account,
+            doctor_name=f"Dr. {self.user.get_full_name()}",
+            first_name="Jamie",
+            last_name="Patient",
+            birthdate=date(1992, 2, 2),
+            appointment_date=timezone.localdate() + timedelta(days=1),
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "records", "record": selected.pk, "tab": "history"},
+        )
+
+        history = list(response.context["selected_history"])
+        self.assertEqual(history, [selected])
+
     def test_doctor_can_accept_matching_pending_request(self):
         appointment = self.create_appointment()
         self.client.force_login(self.user)
@@ -416,10 +484,10 @@ class DoctorPortalTests(TestCase):
 
         self.assertRedirects(
             response,
-            f"{reverse('doctor-dashboard')}?section=queue",
+            f"{reverse('doctor-dashboard')}?section=records&record={appointment.pk}&tab=history",
         )
         appointment.refresh_from_db()
-        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+        self.assertEqual(appointment.status, Appointment.Status.ACCEPTED)
         self.assertEqual(appointment.doctor_name, "Dr. Morgan Lee")
 
         appointments_response = self.client.get(
@@ -427,6 +495,22 @@ class DoctorPortalTests(TestCase):
             {"section": "appointments"},
         )
         self.assertContains(appointments_response, "Taylor Patient")
+
+    def test_vitals_completed_patient_moves_to_doctor_queue(self):
+        appointment = self.create_appointment(
+            doctor=self.doctor,
+            doctor_name="Dr. Morgan Lee",
+            status=Appointment.Status.CONFIRMED,
+            arrival_time=timezone.now(),
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "queue"},
+        )
+
+        self.assertContains(response, "Taylor Patient")
 
     def test_doctor_appointment_details_show_latest_vitals(self):
         appointment = self.create_appointment(
@@ -516,6 +600,8 @@ class DoctorPortalTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Appointment updated.")
+        self.assertContains(response, 'data-status="confirmed"')
+        self.assertContains(response, 'data-status-display="Confirmed"')
         appointment.refresh_from_db()
         self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
         self.assertEqual(appointment.appointment_time, time(14, 30))

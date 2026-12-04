@@ -773,6 +773,16 @@ def appointment_list(request):
 
 
 @staff_member_required
+@permission_required("appointments.delete_appointment", raise_exception=True)
+@require_POST
+def appointment_delete(request, appointment_id):
+    appointment = get_object_or_404(Appointment, pk=appointment_id)
+    appointment.delete()
+    messages.success(request, "Appointment deleted.")
+    return redirect("admin-appointments")
+
+
+@staff_member_required
 @permission_required("appointments.view_appointment", raise_exception=True)
 def appointment_detail(request, appointment_id):
     appointment = get_object_or_404(Appointment, pk=appointment_id)

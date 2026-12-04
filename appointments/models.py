@@ -6,6 +6,7 @@ from doctors.models import Doctor
 class Appointment(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
+        ACCEPTED = "accepted", "Accepted"
         CONFIRMED = "confirmed", "Confirmed"
         CANCELLED = "cancelled", "Cancelled"
         ARRIVED = "arrived", "Arrived"

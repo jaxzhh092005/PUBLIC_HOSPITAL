@@ -4,6 +4,11 @@
   </div>
 {% endif %}
 
+<span hidden data-appointment-state
+      data-appointment-id="{{ appointment.pk }}"
+      data-status="{{ appointment.status }}"
+      data-status-display="{{ appointment.get_status_display }}"></span>
+
 <section class="appointment-detail-heading">
   <div>
     <p class="eyebrow">APPOINTMENT REQUEST</p>

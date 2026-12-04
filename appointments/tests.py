@@ -243,6 +243,72 @@ class AppointmentAdminWorkspaceTests(TestCase):
             reverse("admin:appointments_appointment_changelist"),
         )
 
+    def test_appointment_list_shows_delete_action_to_users_with_permission(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+
+        response = self.client.get(reverse("admin-appointments"))
+
+        self.assertContains(
+            response,
+            reverse("admin-appointment-delete", args=[appointment.pk]),
+        )
+
+    def test_admin_can_delete_appointment_from_list(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+
+        response = self.client.post(
+            reverse("admin-appointment-delete", args=[appointment.pk]),
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("admin-appointments"))
+        self.assertFalse(Appointment.objects.filter(pk=appointment.pk).exists())
+        self.assertContains(response, "Appointment deleted.")
+
+    def test_appointment_delete_requires_delete_permission(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+        view_permission = Permission.objects.get(
+            content_type__app_label="appointments",
+            codename="view_appointment",
+        )
+        staff_user = get_user_model().objects.create_user(
+            username="appointment-reader-no-delete",
+            password="secret123",
+            is_staff=True,
+            role="ADMIN",
+        )
+        staff_user.user_permissions.add(view_permission)
+        self.client.force_login(staff_user)
+
+        response = self.client.post(
+            reverse("admin-appointment-delete", args=[appointment.pk])
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Appointment.objects.filter(pk=appointment.pk).exists())
+
+    def test_appointment_delete_rejects_get_requests(self):
+        appointment = self.create_appointment(
+            first_name="Alice",
+            status=Appointment.Status.PENDING,
+        )
+
+        response = self.client.get(
+            reverse("admin-appointment-delete", args=[appointment.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(Appointment.objects.filter(pk=appointment.pk).exists())
+
     def test_appointment_detail_updates_status_and_assignment(self):
         appointment = self.create_appointment(
             first_name="Alice",
