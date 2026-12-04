@@ -204,7 +204,7 @@ class NurseViewTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.context["section"], section)
                 self.assertContains(response, 'href="/static/nurse/css/dashboard.css"')
-                self.assertContains(response, 'class="portal-footer"')
+                self.assertContains(response, 'class="nurse-footer"')
                 self.assertContains(response, "Nurse workspace</span>")
 
     def test_nurse_workspace_nav_shows_brand_and_signed_in_nurse(self):
