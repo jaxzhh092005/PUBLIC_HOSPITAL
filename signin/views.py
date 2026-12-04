@@ -94,6 +94,7 @@ def forgot_password_view(request):
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 subject_template_name="registration/password_reset_subject.txt",
                 email_template_name="registration/password_reset_email.html",
+                html_email_template_name="accounts/password_reset.html",
             )
             message = "If an account exists for that email, a password reset link has been sent."
         else:

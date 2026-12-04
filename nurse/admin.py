@@ -30,6 +30,11 @@ class VitalSignAdmin(admin.ModelAdmin):
 
 @admin.register(PatientNote)
 class PatientNoteAdmin(admin.ModelAdmin):
-    list_display = ("patient", "appointment", "author", "created_at")
+    list_display = ("patient", "appointment", "author", "doctor_author", "created_at")
     list_filter = ("created_at",)
-    search_fields = ("text", "patient__user__username", "author__user__username")
+    search_fields = (
+        "text",
+        "patient__user__username",
+        "author__user__username",
+        "doctor_author__user__username",
+    )

@@ -562,7 +562,8 @@ def account_list(request):
 @staff_member_required
 @permission_required("accounts.add_user", raise_exception=True)
 def account_create(request):
-    form = AccountCreateForm(request.POST or None)
+    initial = {"role": "NURSE"} if request.GET.get("role") == "NURSE" else None
+    form = AccountCreateForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         user = form.save()
         messages.success(request, f"Account for {user.get_full_name() or user.username} was created.")
@@ -882,27 +883,6 @@ def advanced_admin(request):
             "description": "Manage hospital locations and contact details.",
             "icon": "H",
             "url": reverse("admin-hospitals"),
-        })
-    if request.user.has_perm("accounts.view_user"):
-        tools.append({
-            "title": "User accounts",
-            "description": "Review account roles and access settings.",
-            "icon": "AC",
-            "url": reverse("admin-users"),
-        })
-    if request.user.has_perm("patients.view_patient"):
-        tools.append({
-            "title": "Patients",
-            "description": "Review patient profiles and emergency contacts.",
-            "icon": "PT",
-            "url": reverse("admin-patients"),
-        })
-    if request.user.has_perm("files.view_medicalfile"):
-        tools.append({
-            "title": "Files",
-            "description": "Manage patient documents and medical files.",
-            "icon": "FL",
-            "url": reverse("admin-files"),
         })
     if request.user.has_perm("doctors.add_doctor") and request.user.has_perm("accounts.add_user"):
         tools.append({

@@ -191,6 +191,9 @@ class AdminAccessTests(TestCase):
         self.assertContains(response, reverse("admin-schedules"))
         self.assertContains(response, reverse("admin-appointments"))
         self.assertContains(response, reverse("admin-hospitals"))
+        self.assertNotContains(response, f'href="{reverse("admin-users")}"')
+        self.assertNotContains(response, f'href="{reverse("admin-patients")}"')
+        self.assertNotContains(response, f'href="{reverse("admin-files")}"')
 
     def test_advanced_admin_uses_hospital_scheduling_workspace(self):
         admin_user = get_user_model().objects.create_superuser(
@@ -206,6 +209,9 @@ class AdminAccessTests(TestCase):
         self.assertTemplateUsed(response, "hospital_admin/advanced.html")
         self.assertContains(response, "Advanced admin")
         self.assertContains(response, reverse("admin-doctors"))
+        self.assertNotContains(response, f'href="{reverse("admin-users")}"')
+        self.assertNotContains(response, f'href="{reverse("admin-patients")}"')
+        self.assertNotContains(response, f'href="{reverse("admin-files")}"')
         self.assertNotContains(response, reverse("admin:doctors_doctor_changelist"))
 
     def test_dashboard_doctor_form_creates_doctor_and_login(self):
@@ -319,6 +325,25 @@ class AccountWorkspaceTests(TestCase):
         self.assertContains(response, 'class="nav-link active"')
         self.assertContains(response, "Nora Nurse")
         self.assertNotContains(response, "Drew Doctor")
+
+    def test_add_account_from_nurses_defaults_role_to_nurse(self):
+        admin_user = get_user_model().objects.create_superuser(
+            username="admin@example.com",
+            email="admin@example.com",
+            password="secret123",
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get(reverse("admin-users"), {"role": "NURSE"})
+        self.assertContains(
+            response,
+            f'href="{reverse("admin-user-add")}?role=NURSE"',
+        )
+
+        response = self.client.get(reverse("admin-user-add"), {"role": "NURSE"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["form"]["role"].value(), "NURSE")
 
     def test_account_can_be_created_and_updated_in_custom_workspace(self):
         hospital = Hospital.objects.create(

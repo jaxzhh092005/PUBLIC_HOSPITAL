@@ -249,7 +249,12 @@ def _record_tab_context(nurse, appointment):
     )
     notes = (
         PatientNote.objects.filter(note_filter)
-        .select_related("patient__user", "appointment", "author__user")
+        .select_related(
+            "patient__user",
+            "appointment",
+            "author__user",
+            "doctor_author__user",
+        )
         .distinct()
         .order_by("-created_at", "-pk")
     )

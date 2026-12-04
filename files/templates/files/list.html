@@ -134,7 +134,7 @@
                     <strong>{{ record.appointment.patient_name }} · {{ record.appointment.specialization }} appointment</strong>
                     <span>{{ record.date|date:"M j, Y" }} · {{ record.appointment.get_status_display }}</span>
                   {% else %}
-                    <strong>Nurse note · {{ record.note.appointment.patient_name }}</strong>
+                    <strong>{% if record.note.doctor_author %}Doctor note{% else %}Nurse note{% endif %} · {{ record.note.appointment.patient_name }}</strong>
                     <span>{{ record.date|date:"M j, Y, g:i A" }}</span>
                   {% endif %}
                 </span>
@@ -156,7 +156,7 @@
                   {% if record.appointment.reason %}<p><strong>Visit reason:</strong> {{ record.appointment.reason }}</p>{% endif %}
                 {% else %}
                   <p>{{ record.note.text|linebreaksbr }}</p>
-                  <p><strong>Recorded by:</strong> {{ record.note.author.user.get_full_name|default:record.note.author.user.username }}</p>
+                  <p><strong>Recorded by:</strong> {{ record.note.author_display_name }}</p>
                 {% endif %}
               </div>
             </details>

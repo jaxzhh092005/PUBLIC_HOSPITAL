@@ -10,7 +10,7 @@
     <p class="page-subtitle">Review account roles, status, and staff access.</p>
   </div>
   {% if perms.accounts.add_user %}
-    <a class="button button-primary" href="{% url 'admin-user-add' %}"><span aria-hidden="true">+</span> Add account</a>
+    <a class="button button-primary" href="{% url 'admin-user-add' %}{% if filter_form.role.value == 'NURSE' %}?role=NURSE{% endif %}"><span aria-hidden="true">+</span> Add account</a>
   {% endif %}
 </section>
 

@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from appointments.models import Appointment
 from hospitals.models import Hospital
-from nurse.models import VitalSign
+from nurse.models import PatientNote, VitalSign
 from .models import Availability, Doctor
 
 
@@ -427,6 +427,81 @@ class DoctorPortalTests(TestCase):
 
         self.assertContains(response, "Vitals Patient")
         self.assertNotContains(response, "No Vitals")
+
+    def test_doctor_can_add_note_and_is_directed_to_notes_tab(self):
+        appointment = self.create_appointment(
+            doctor_name=f"Dr. {self.user.get_full_name()}",
+        )
+        VitalSign.objects.create(
+            appointment=appointment,
+            temperature=36.75,
+            blood_pressure="120/80",
+            pulse_rate=72,
+            oxygen=98,
+        )
+        self.client.force_login(self.user)
+        notes_url = (
+            f"{reverse('doctor-dashboard')}?section=records"
+            f"&record={appointment.pk}&tab=notes"
+        )
+
+        response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "records", "record": appointment.pk, "tab": "history"},
+        )
+        self.assertContains(
+            response,
+            f'href="?section=records&amp;record={appointment.pk}&amp;tab=notes"',
+        )
+
+        response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "records", "record": appointment.pk, "tab": "notes"},
+        )
+        self.assertContains(response, "Add a patient note")
+        self.assertContains(response, 'name="action" value="add_note"')
+
+        response = self.client.post(
+            notes_url,
+            {"action": "add_note", "text": ""},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["record_tab"], "notes")
+        self.assertTrue(response.context["note_form"].errors)
+
+        response = self.client.post(
+            notes_url,
+            {"action": "add_note", "text": "Follow-up next week."},
+        )
+
+        self.assertRedirects(response, notes_url)
+        note = PatientNote.objects.get(appointment=appointment)
+        self.assertIsNone(note.author)
+        self.assertEqual(note.doctor_author, self.doctor)
+        self.assertEqual(note.text, "Follow-up next week.")
+
+        response = self.client.get(notes_url)
+        self.assertContains(response, "Follow-up next week.")
+        self.assertContains(response, "Morgan Lee")
+
+    def test_doctor_cannot_add_note_to_an_unassigned_patient_record(self):
+        appointment = self.create_appointment(doctor_name="Dr. Other Doctor")
+        VitalSign.objects.create(
+            appointment=appointment,
+            temperature=36.75,
+            blood_pressure="120/80",
+            pulse_rate=72,
+            oxygen=98,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            f"{reverse('doctor-dashboard')}?section=records&record={appointment.pk}&tab=notes",
+            {"action": "add_note", "text": "Unauthorized note."},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(PatientNote.objects.filter(appointment=appointment).exists())
 
     def test_patient_history_is_scoped_to_selected_person(self):
         patient_account = get_user_model().objects.create_user(

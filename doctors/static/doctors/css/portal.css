@@ -298,6 +298,20 @@ button, input, select { font: inherit; }
 }
 .doctor-record-tabs a:hover,
 .doctor-record-tabs a.active { border-color: #008f83; background: #008f83; color: #fff; }
+.doctor-note-form { display: grid; gap: 8px; padding: 8px 0 12px; }
+.doctor-note-form label { color: #344a45; font-size: 11px; font-weight: 700; }
+.doctor-note-form textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 10px;
+  border: 1px solid #b7dcd6;
+  border-radius: 8px;
+  color: #344a45;
+  font: inherit;
+  resize: vertical;
+}
+.doctor-note-form button { justify-self: start; }
+.doctor-note-error { margin: 0; color: #a33b3b; font-size: 11px; }
 .doctor-history-row {
   display: grid;
   gap: 4px;

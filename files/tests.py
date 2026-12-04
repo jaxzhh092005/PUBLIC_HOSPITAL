@@ -129,6 +129,11 @@ class FileAccessTests(TestCase):
             author=nurse,
             text="Follow-up with the clinic.",
         )
+        PatientNote.objects.create(
+            appointment=appointment,
+            doctor_author=doctor,
+            text="Doctor follow-up note.",
+        )
         MedicalFile.objects.create(
             patient=patient,
             file_type="LAB",
@@ -148,6 +153,9 @@ class FileAccessTests(TestCase):
         self.assertContains(all_records, "Amoxicillin")
         self.assertContains(all_records, "120/80")
         self.assertContains(all_records, "Follow-up with the clinic.")
+        self.assertContains(all_records, "Nurse note · Alex Patient")
+        self.assertContains(all_records, "Doctor note · Alex Patient")
+        self.assertContains(all_records, "Doctor follow-up note.")
         self.assertContains(all_records, "Cardiology appointment")
         self.assertContains(all_records, "lab-result.pdf")
         self.assertContains(all_records, '<details class="record-details">')

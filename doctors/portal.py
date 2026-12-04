@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -16,7 +17,9 @@ from django.views.decorators.http import require_POST
 
 from appointments.models import Appointment
 from files.models import MedicalFile
+from nurse.forms import PatientNoteForm
 from nurse.models import PatientNote, VitalSign
+from patients.models import Patient
 
 from .forms import AvailabilityForm, DoctorAppointmentUpdateForm
 from .models import Availability, Doctor, Prescription
@@ -137,8 +140,36 @@ def doctor_dashboard(request):
         selected_record_id = request.GET.get("record")
         if selected_record_id:
             selected_record = records.filter(pk=selected_record_id).first()
-        if selected_record is None:
+        adding_note = request.method == "POST" and request.POST.get("action") == "add_note"
+        if selected_record is None and not adding_note:
             selected_record = records.first()
+        if adding_note and selected_record is None:
+            raise Http404("Patient record not found.")
+
+        note_form = PatientNoteForm(request.POST if adding_note else None)
+        if adding_note:
+            record_tab = "notes"
+            if note_form.is_valid():
+                note = note_form.save(commit=False)
+                note.patient = (
+                    Patient.objects.filter(user_id=selected_record.user_id).first()
+                    if selected_record.user_id
+                    else None
+                )
+                note.appointment = selected_record
+                note.doctor_author = doctor
+                note.save()
+                messages.success(request, "Patient note saved.")
+                notes_query = {
+                    "section": "records",
+                    "record": selected_record.pk,
+                    "tab": "notes",
+                }
+                if search:
+                    notes_query["q"] = search
+                return redirect(
+                    f"{reverse('doctor-dashboard')}?{urlencode(notes_query)}"
+                )
 
         selected_history = Appointment.objects.none()
         selected_vitals = VitalSign.objects.none()
@@ -157,7 +188,11 @@ def doctor_dashboard(request):
             ).select_related("appointment", "recorded_by__user").order_by("-created_at")
             selected_notes = PatientNote.objects.filter(
                 appointment__in=selected_history
-            ).select_related("appointment", "author__user").order_by("-created_at")
+            ).select_related(
+                "appointment",
+                "author__user",
+                "doctor_author__user",
+            ).order_by("-created_at")
             selected_files = MedicalFile.objects.filter(
                 patient__user__appointments__in=selected_history
             ).select_related("patient__user").distinct().order_by("-uploaded_at")
@@ -174,6 +209,7 @@ def doctor_dashboard(request):
             "selected_history": selected_history,
             "selected_vitals": selected_vitals,
             "selected_notes": selected_notes,
+            "note_form": note_form,
             "selected_files": selected_files,
             "prescription_files": selected_files.filter(file_type="PRESCRIPTION"),
             "lab_files": selected_files.filter(file_type="LAB"),

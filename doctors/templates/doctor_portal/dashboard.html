@@ -150,7 +150,7 @@
                 <span class="status status-{{ selected_record.status }}">{{ selected_record.get_status_display }}</span>
               </div>
               <div class="doctor-record-actions">
-                <button type="button" class="doctor-record-action" disabled title="Notes can be added from the appointment workspace">Add note</button>
+                <a class="doctor-record-action" href="?section=records&amp;record={{ selected_record.pk }}&amp;tab=notes{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Add note</a>
                 <button type="button" class="doctor-record-action" data-prescription-open>Write prescription</button>
               </div>
             </div>
@@ -195,9 +195,17 @@
                   <p class="doctor-record-empty">No lab results recorded.</p>
                 {% endfor %}
               {% else %}
+                <form class="doctor-note-form" method="post" action="?section=records&amp;record={{ selected_record.pk }}&amp;tab=notes{% if search %}&amp;q={{ search|urlencode }}{% endif %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="add_note">
+                  <label for="{{ note_form.text.id_for_label }}">Add a patient note</label>
+                  {{ note_form.text }}
+                  {% for error in note_form.text.errors %}<p class="doctor-note-error">{{ error }}</p>{% endfor %}
+                  <button class="doctor-record-action" type="submit">Save note</button>
+                </form>
                 {% for note in selected_notes %}
                   <div class="doctor-history-row">
-                    <strong>{{ note.created_at|date:"M j, Y" }} · {{ note.author.user.get_full_name|default:note.author.user.username }}</strong>
+                    <strong>{{ note.created_at|date:"M j, Y" }} · {{ note.author_display_name }}</strong>
                     <span>{{ note.text }}</span>
                   </div>
                 {% empty %}

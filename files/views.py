@@ -121,6 +121,7 @@ def file_list(request):
         ).select_related(
             "appointment",
             "author__user",
+            "doctor_author__user",
         )
         for note in notes:
             records.append({
@@ -131,8 +132,7 @@ def file_list(request):
                 "search_text": " ".join((
                     note.appointment.patient_name,
                     note.text,
-                    note.author.user.get_full_name(),
-                    note.author.user.username,
+                    note.author_display_name,
                 )).casefold(),
                 "note": note,
             })

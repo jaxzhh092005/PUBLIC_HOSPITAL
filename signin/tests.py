@@ -20,6 +20,26 @@ class SigninPageTests(TestCase):
                 self.assertContains(response, "/static/signin/images/logo.png")
                 self.assertContains(response, "/static/signin/images/campus.png")
 
+    def test_password_reset_pages_render_project_templates(self):
+        for route_name in (
+            "password_reset",
+            "password_reset_done",
+            "password_reset_complete",
+        ):
+            with self.subTest(route_name=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "/static/signin/css/auth.css")
+
+        response = self.client.get(
+            reverse(
+                "password_reset_confirm",
+                kwargs={"uidb64": "invalid", "token": "invalid"},
+            )
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This password reset link is invalid or has expired.")
+
     def test_homepage_signin_link_renders(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
@@ -135,6 +155,36 @@ class SigninPageTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["user@example.com"])
         self.assertIn("/accounts/reset/", mail.outbox[0].body)
+        self.assertEqual(mail.outbox[0].alternatives[0][1], "text/html")
+        self.assertIn("Hospital Schedule", mail.outbox[0].alternatives[0][0])
+        self.assertIn("/accounts/reset/", mail.outbox[0].alternatives[0][0])
+        self.assertIn("#0b8a7a", mail.outbox[0].alternatives[0][0])
+        self.assertNotIn("#102b50", mail.outbox[0].alternatives[0][0])
+
+        reset_url_match = re.search(
+            r"https?://testserver(/accounts/reset/[^\s]+)",
+            mail.outbox[0].body,
+        )
+        if reset_url_match is None:
+            self.fail("Password reset email did not contain a reset URL.")
+        confirm_response = self.client.get(reset_url_match.group(1), follow=True)
+        self.assertContains(confirm_response, 'name="new_password1"')
+
+        response = self.client.post(
+            confirm_response.request["PATH_INFO"],
+            {
+                "new_password1": "NewSecurePass!9274",
+                "new_password2": "NewSecurePass!9274",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("password_reset_complete"),
+            fetch_redirect_response=False,
+        )
+        user = user_model.objects.get(email="user@example.com")
+        self.assertTrue(user.check_password("NewSecurePass!9274"))
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_forgot_password_does_not_reveal_unknown_email(self):
