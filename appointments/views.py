@@ -273,7 +273,17 @@ def step5(request):
         request.session["my_appointments"] = [*request.session.get("my_appointments", []), appt.pk]
         for key in SESSION_KEYS:
             request.session.pop(key, None)
-        messages.success(request, "Your appointment request has been submitted.")
+        if doctor:
+            messages.success(
+                request,
+                f"Your appointment request has been sent to {doctor} for review.",
+            )
+        else:
+            messages.success(
+                request,
+                "Your appointment request has been sent to doctors matching your "
+                "specialization for review.",
+            )
         return redirect(next_url_name(5))
 
     name_parts = [info["first_name"], info.get("middle_name"), info["last_name"], info.get("suffix")]

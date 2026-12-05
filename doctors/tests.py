@@ -559,7 +559,7 @@ class DoctorPortalTests(TestCase):
 
         self.assertRedirects(
             response,
-            f"{reverse('doctor-dashboard')}?section=records&record={appointment.pk}&tab=history",
+            f"{reverse('doctor-dashboard')}?section=appointments&view=today",
         )
         appointment.refresh_from_db()
         self.assertEqual(appointment.status, Appointment.Status.ACCEPTED)
@@ -568,6 +568,68 @@ class DoctorPortalTests(TestCase):
         appointments_response = self.client.get(
             reverse("doctor-dashboard"),
             {"section": "appointments"},
+        )
+        self.assertContains(appointments_response, "Taylor Patient")
+
+    def test_selected_doctor_request_waits_for_approval_before_schedule(self):
+        appointment = self.create_appointment(
+            doctor=self.doctor,
+            doctor_name=str(self.doctor),
+            appointment_date=timezone.localdate() + timedelta(days=1),
+        )
+        other_user = get_user_model().objects.create_user(
+            username="another.doctor",
+            role="DOCTOR",
+        )
+        Doctor.objects.create(
+            user=other_user,
+            hospital=self.hospital,
+            specialization=self.doctor.specialization,
+            license_number="LIC-002",
+        )
+        self.client.force_login(other_user)
+
+        other_doctor_queue = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "queue"},
+        )
+        self.assertNotContains(other_doctor_queue, "Taylor Patient")
+        self.assertEqual(
+            self.client.post(
+                reverse("doctor-accept-appointment", args=[appointment.pk])
+            ).status_code,
+            404,
+        )
+
+        self.client.force_login(self.user)
+
+        queue_response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "queue"},
+        )
+        self.assertContains(queue_response, "Taylor Patient")
+        self.assertContains(queue_response, "Awaiting review")
+
+        appointments_response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "appointments", "view": "upcoming"},
+        )
+        self.assertNotContains(appointments_response, "Taylor Patient")
+
+        response = self.client.post(
+            reverse("doctor-accept-appointment", args=[appointment.pk])
+        )
+        self.assertRedirects(
+            response,
+            f"{reverse('doctor-dashboard')}?section=appointments&view=upcoming",
+        )
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.ACCEPTED)
+        self.assertEqual(appointment.doctor, self.doctor)
+
+        appointments_response = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "appointments", "view": "upcoming"},
         )
         self.assertContains(appointments_response, "Taylor Patient")
 
@@ -591,6 +653,7 @@ class DoctorPortalTests(TestCase):
         appointment = self.create_appointment(
             doctor=self.doctor,
             doctor_name="Dr. Morgan Lee",
+            status=Appointment.Status.ACCEPTED,
         )
         VitalSign.objects.create(
             appointment=appointment,
@@ -755,10 +818,28 @@ class DoctorPortalTests(TestCase):
         appointment.refresh_from_db()
         self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
 
-    def test_doctor_queue_only_shows_matching_hospital_and_specialty_requests(self):
-        self.create_appointment()
+    def test_specialty_requests_are_broadcast_across_hospitals_until_approved(self):
+        self.create_appointment(hospital_name="")
         self.create_appointment(specialization="Neurology")
-        self.create_appointment(hospital_name="Other Hospital")
+        cross_hospital_request = self.create_appointment(
+            hospital_name="Other Hospital",
+            first_name="Cross",
+        )
+        other_hospital = Hospital.objects.create(
+            name="Other Hospital",
+            address="Second Street",
+            phone="987654321",
+        )
+        other_user = get_user_model().objects.create_user(
+            username="cardiology.other",
+            role="DOCTOR",
+        )
+        Doctor.objects.create(
+            user=other_user,
+            hospital=other_hospital,
+            specialization=self.doctor.specialization,
+            license_number="LIC-003",
+        )
         self.client.force_login(self.user)
 
         response = self.client.get(
@@ -766,8 +847,32 @@ class DoctorPortalTests(TestCase):
             {"section": "queue"},
         )
 
-        self.assertContains(response, "Taylor Patient", count=1)
-        self.assertEqual(response.context["queue"].count(), 1)
+        self.assertContains(response, "Taylor Patient")
+        self.assertContains(response, "Cross Patient")
+        self.assertEqual(response.context["queue"].count(), 2)
+
+        self.client.post(
+            reverse("doctor-accept-appointment", args=[cross_hospital_request.pk])
+        )
+        cross_hospital_request.refresh_from_db()
+        self.assertEqual(cross_hospital_request.doctor, self.doctor)
+
+        self.client.force_login(other_user)
+        other_doctor_queue = self.client.get(
+            reverse("doctor-dashboard"),
+            {"section": "queue"},
+        )
+        queued_appointment_ids = [
+            queued_appointment.pk
+            for queued_appointment in other_doctor_queue.context["queue"]
+        ]
+        self.assertNotIn(cross_hospital_request.pk, queued_appointment_ids)
+        self.assertEqual(
+            self.client.post(
+                reverse("doctor-accept-appointment", args=[cross_hospital_request.pk])
+            ).status_code,
+            404,
+        )
 
     def test_doctor_can_save_weekly_availability(self):
         self.client.force_login(self.user)

@@ -86,7 +86,7 @@
 
     {% elif section == "queue" %}
       <section class="section-banner">
-        <div><h1>Consult queue</h1><p>New appointment requests for your hospital and specialty</p></div>
+        <div><h1>Consult queue &amp; requests</h1><p>Approve requests for your specialty to add patients to your schedule</p></div>
         <span class="queue-count">{{ queue|length }} waiting</span>
       </section>
       <section class="content-card queue-card">
@@ -96,11 +96,16 @@
               <article class="queue-row">
                 <span class="patient-avatar">{{ appointment.first_name|slice:":1"|upper }}</span>
                 <div class="queue-patient"><strong>{{ appointment.first_name }} {{ appointment.last_name }}</strong><small>{{ appointment.specialization }} · {{ appointment.appointment_date|date:"M j, Y" }}{% if appointment.appointment_time %} at {{ appointment.appointment_time|time:"g:i A" }}{% endif %}</small></div>
-                <span class="status status-pending">Awaiting review</span>
-                <form method="post" action="{% url 'doctor-accept-appointment' appointment.id %}">
-                  {% csrf_token %}
-                  <button class="accept-button" type="submit">Accept</button>
-                </form>
+                {% if appointment.status == "pending" %}
+                  <span class="status status-pending">Awaiting review</span>
+                  <form method="post" action="{% url 'doctor-accept-appointment' appointment.id %}">
+                    {% csrf_token %}
+                    <button class="accept-button" type="submit">Accept</button>
+                  </form>
+                {% else %}
+                  <span class="status status-confirmed">Patient arrived</span>
+                  <a class="small-button" href="{% url 'doctor-appointment-detail' appointment.id %}?view=today">Open</a>
+                {% endif %}
               </article>
             {% endfor %}
           </div>
