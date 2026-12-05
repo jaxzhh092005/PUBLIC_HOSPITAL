@@ -39,26 +39,47 @@ def _doctor_for_user(user):
     return get_object_or_404(Doctor.objects.select_related("user", "hospital"), user=user)
 
 
-def _assigned_appointments(doctor):
+def _legacy_doctor_names(doctor):
     full_name = doctor.user.get_full_name().strip()
     names = {doctor.user.username, f"Dr. {full_name}"}
     if full_name:
         names.add(full_name)
+    return names
+
+
+def _assigned_appointments(doctor):
     assigned_to_doctor = Q()
-    for name in names:
-        assigned_to_doctor |= Q(doctor_name__iexact=name)
+    for name in _legacy_doctor_names(doctor):
+        assigned_to_doctor |= Q(doctor__isnull=True, doctor_name__iexact=name)
+    assigned_to_doctor |= Q(doctor=doctor)
     return Appointment.objects.filter(assigned_to_doctor)
 
 
-def _queue_appointments(doctor):
+def _pending_request_filter(doctor):
     today = timezone.localdate()
+    selected_doctor_pending = Q(doctor=doctor)
+    for name in _legacy_doctor_names(doctor):
+        selected_doctor_pending |= Q(doctor__isnull=True, doctor_name__iexact=name)
+    selected_doctor_pending &= Q(
+        status=Appointment.Status.PENDING,
+        appointment_date__gte=today,
+    )
     unassigned_pending = Q(
+        doctor__isnull=True,
         doctor_name="",
-        hospital_name__iexact=doctor.hospital.name,
         specialization__iexact=doctor.specialization,
         status=Appointment.Status.PENDING,
         appointment_date__gte=today,
     )
+    return selected_doctor_pending | unassigned_pending
+
+
+def _pending_appointment_requests(doctor):
+    return Appointment.objects.filter(_pending_request_filter(doctor))
+
+
+def _queue_appointments(doctor):
+    today = timezone.localdate()
     arrived_for_doctor = Q(
         doctor=doctor,
         appointment_date=today,
@@ -75,7 +96,7 @@ def _queue_appointments(doctor):
         arrival_time__isnull=False,
     )
     return Appointment.objects.filter(
-        unassigned_pending | arrived_for_doctor | legacy_arrived_for_doctor
+        _pending_request_filter(doctor) | arrived_for_doctor | legacy_arrived_for_doctor
     )
 
 
@@ -97,7 +118,9 @@ def doctor_dashboard(request):
         appointment_view = request.GET.get("view", "today")
         if appointment_view not in {"today", "upcoming", "completed"}:
             appointment_view = "today"
-        appointments = _assigned_appointments(doctor)
+        appointments = _assigned_appointments(doctor).exclude(
+            status=Appointment.Status.PENDING
+        )
         if appointment_view == "today":
             appointments = appointments.filter(appointment_date=today)
         elif appointment_view == "upcoming":
@@ -288,7 +311,7 @@ def accept_appointment(request, appointment_id):
     doctor = _doctor_for_user(request.user)
     with transaction.atomic():
         appointment = get_object_or_404(
-            _queue_appointments(doctor).select_for_update(),
+            _pending_appointment_requests(doctor).select_for_update(),
             pk=appointment_id,
         )
         appointment.doctor = doctor
@@ -299,8 +322,14 @@ def accept_appointment(request, appointment_id):
             update_fields=("doctor", "doctor_name", "hospital_name", "status")
         )
         messages.success(request, f"Appointment for {appointment.first_name} {appointment.last_name} accepted.")
+        if appointment.appointment_date == timezone.localdate():
+            appointment_view = "today"
+        elif appointment.appointment_date > timezone.localdate():
+            appointment_view = "upcoming"
+        else:
+            appointment_view = "completed"
         return HttpResponseRedirect(
-            f"{reverse('doctor-dashboard')}?section=records&record={appointment.pk}&tab=history"
+            f"{reverse('doctor-dashboard')}?section=appointments&view={appointment_view}"
         )
 
 
